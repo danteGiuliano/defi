@@ -1,0 +1,296 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { usePrices } from '@/hooks/usePrices';
+import { useStrategies } from '@/hooks/useStrategies';
+import { 
+  TrendingUp, 
+  DollarSign, 
+  BarChart3, 
+  PieChart,
+  RefreshCw,
+  ArrowUpRight,
+  ArrowDownRight,
+  Layers,
+  Zap
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
+
+function PriceChange({ value }: { value: number }) {
+  const isPositive = value >= 0;
+  return (
+    <div className={cn('flex items-center gap-1', isPositive ? 'text-green-500' : 'text-red-500')}>
+      {isPositive ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
+      <span className="font-medium">{Math.abs(value).toFixed(2)}%</span>
+    </div>
+  );
+}
+
+function AssetCard({ 
+  symbol, 
+  price, 
+  change24h, 
+  volume24h,
+  high24h,
+  low24h 
+}: { 
+  symbol: string; 
+  price: number; 
+  change24h: number;
+  volume24h: number;
+  high24h: number;
+  low24h: number;
+}) {
+  const isPositive = change24h >= 0;
+  
+  return (
+    <Card className="hover:shadow-lg transition-shadow">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className={cn(
+              'w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm',
+              isPositive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+            )}>
+              {symbol.slice(0, 2)}
+            </div>
+            <div>
+              <CardTitle className="text-lg">{symbol}</CardTitle>
+              <CardDescription>USD</CardDescription>
+            </div>
+          </div>
+          <PriceChange value={change24h} />
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div>
+          <p className="text-3xl font-bold">${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+        </div>
+        
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <p className="text-muted-foreground">Alto 24h</p>
+            <p className="font-medium">${high24h.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+          </div>
+          <div>
+            <p className="text-muted-foreground">Bajo 24h</p>
+            <p className="font-medium">${low24h.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+          </div>
+          <div className="col-span-2">
+            <p className="text-muted-foreground">Volumen 24h</p>
+            <p className="font-medium">${(volume24h / 1e6).toFixed(2)}M</p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function StrategyStatsCard() {
+  const { strategies } = useStrategies();
+  
+  const activeStrategies = strategies.filter(s => s.isActive);
+  const totalProfit = strategies.reduce((acc, s) => acc + s.stats.netProfit, 0);
+  const totalTrades = strategies.reduce((acc, s) => acc + s.stats.totalTrades, 0);
+  const totalInvested = strategies.reduce((acc, s) => acc + s.stats.totalInvested, 0);
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <Card>
+        <CardHeader className="pb-2">
+          <CardDescription className="flex items-center gap-2">
+            <Layers className="w-4 h-4" />
+            Estrategias Activas
+          </CardDescription>
+          <CardTitle className="text-3xl">{activeStrategies.length}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            de {strategies.length} totales
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardDescription className="flex items-center gap-2">
+            <DollarSign className="w-4 h-4" />
+            Invertido Total
+          </CardDescription>
+          <CardTitle className="text-3xl">${totalInvested.toLocaleString('en-US', { maximumFractionDigits: 0 })}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            En pools y posiciones
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardDescription className="flex items-center gap-2">
+            <TrendingUp className="w-4 h-4" />
+            Ganancia Neta
+          </CardDescription>
+          <CardTitle className={cn('text-3xl', totalProfit >= 0 ? 'text-green-500' : 'text-red-500')}>
+            ${totalProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            Desde el inicio
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardDescription className="flex items-center gap-2">
+            <Zap className="w-4 h-4" />
+            Operaciones
+          </CardDescription>
+          <CardTitle className="text-3xl">{totalTrades}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            Trades ejecutados
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function PoolPerformance() {
+  const { strategies } = useStrategies();
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <PieChart className="w-5 h-5" />
+          Pools de Liquidez
+        </CardTitle>
+        <CardDescription>
+          Rendimiento de tus posiciones en Uniswap
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          {strategies.length === 0 ? (
+            <p className="text-muted-foreground text-center py-8">
+              No hay estrategias activas
+            </p>
+          ) : (
+            strategies.flatMap(s => s.pools.filter(p => p.isActive)).map((pool) => (
+              <div key={pool.id} className="p-4 bg-muted rounded-lg">
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <p className="font-medium">{pool.pair}</p>
+                    <p className="text-sm text-muted-foreground">
+                      Rango: ${pool.lowerPrice} - ${pool.upperPrice}
+                    </p>
+                  </div>
+                  <Badge variant="default">Activo</Badge>
+                </div>
+                
+                <div className="grid grid-cols-4 gap-4 text-sm">
+                  <div>
+                    <p className="text-muted-foreground">Token A</p>
+                    <p className="font-medium">{pool.amountA}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Token B</p>
+                    <p className="font-medium">{pool.amountB}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Fee</p>
+                    <p className="font-medium">{(pool.feeTier / 10000).toFixed(2)}%</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">APR</p>
+                    <p className="font-medium text-green-500">{pool.apr.toFixed(2)}%</p>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function AssetsDashboard() {
+  const { prices, loading, refreshPrices, lastRefresh } = usePrices(false);
+
+  const handleRefresh = async () => {
+    try {
+      await refreshPrices();
+      toast.success('Precios actualizados');
+    } catch (error) {
+      toast.error('Error al actualizar');
+    }
+  };
+
+  const displayedAssets = ['ETH', 'BTC', 'SOL', 'ARB', 'OP', 'LINK', 'UNI'];
+
+  return (
+    <div className="space-y-6">
+      <StrategyStatsCard />
+
+      <Tabs defaultValue="prices" className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="prices" className="gap-2">
+            <BarChart3 className="w-4 h-4" />
+            Precios en Tiempo Real
+          </TabsTrigger>
+          <TabsTrigger value="pools" className="gap-2">
+            <PieChart className="w-4 h-4" />
+            Pools de Liquidez
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="prices" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-medium">Precios de Activos</h3>
+              <p className="text-sm text-muted-foreground">
+                Última actualización: {lastRefresh.toLocaleTimeString()}
+              </p>
+            </div>
+            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={loading}>
+              <RefreshCw className={cn('w-4 h-4 mr-2', loading && 'animate-spin')} />
+              Actualizar
+            </Button>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {displayedAssets.map((symbol) => {
+              const assetPrice = prices[symbol];
+              if (!assetPrice) return null;
+              
+              return (
+                <AssetCard
+                  key={symbol}
+                  symbol={symbol}
+                  price={assetPrice.price}
+                  change24h={assetPrice.change24h}
+                  volume24h={assetPrice.volume24h}
+                  high24h={assetPrice.high24h}
+                  low24h={assetPrice.low24h}
+                />
+              );
+            })}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="pools">
+          <PoolPerformance />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

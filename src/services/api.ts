@@ -139,8 +139,38 @@ export const marketApi = {
   },
 
   refreshPrices: async (testnet: boolean = false): Promise<Record<string, AssetPrice>> => {
-    const response = await apiClient.post<ApiResponse<Record<string, AssetPrice>>>('/market/prices/refresh', {
-      testnet,
+    const response = await apiClient.get<ApiResponse<Record<string, AssetPrice>>>('/market/prices/stats', {
+      params: { testnet },
+    });
+    if (!response.data.success) {
+      throw new Error(response.data.error);
+    }
+    return response.data.data!;
+  },
+
+  getPricesWithStats: async (testnet: boolean = false): Promise<Record<string, AssetPrice>> => {
+    const response = await apiClient.get<ApiResponse<Record<string, AssetPrice>>>('/market/prices/stats', {
+      params: { testnet },
+    });
+    if (!response.data.success) {
+      throw new Error(response.data.error);
+    }
+    return response.data.data!;
+  },
+
+  getPriceWithStats: async (symbol: string, testnet: boolean = false): Promise<AssetPrice> => {
+    const response = await apiClient.get<ApiResponse<AssetPrice>>(`/market/prices/stats/${symbol}`, {
+      params: { testnet },
+    });
+    if (!response.data.success) {
+      throw new Error(response.data.error);
+    }
+    return response.data.data!;
+  },
+
+  getCandles: async (symbol: string, testnet: boolean = false, interval: string = '4h', days: number = 30): Promise<any[]> => {
+    const response = await apiClient.get<ApiResponse<any[]>>(`/market/candles/${symbol}`, {
+      params: { testnet, interval, days },
     });
     if (!response.data.success) {
       throw new Error(response.data.error);

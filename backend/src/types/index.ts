@@ -1,3 +1,15 @@
+// ← NUEVO: requerido por config/networks.ts
+export interface NetworkConfig {
+  chainId: number;
+  name: string;
+  rpcUrl: string;
+  isTestnet: boolean;
+  uniswapFactory: string;
+  uniswapPositionManager: string;
+  wethAddress: string;
+  usdtAddress: string;
+}
+
 export interface WalletConfig {
   address: string;
   privateKey: string;
@@ -15,6 +27,18 @@ export interface ApiCredentials {
     privateKey: string;
     address: string;
     rpcUrl: string;
+  };
+}
+
+export interface ApiConfig {
+  hyperliquid: {
+    testnet: boolean;
+  };
+  uniswap: {
+    rpcUrl: string;
+  };
+  priceFeed: {
+    coingecko: string;
   };
 }
 
@@ -74,31 +98,20 @@ export interface Strategy {
   name: string;
   isActive: boolean;
   network: 'mainnet' | 'testnet';
-  
-  // Configuración de pools Uniswap
   pools: LiquidityPool[];
-  
-  // Configuración de posiciones Hyperliquid
   positions: Position[];
-  
-  // Configuración de auto-reapertura
   autoReopen: {
     enabled: boolean;
     threshold: number;
     thresholdType: 'percent' | 'fixed';
     maxReopens: number;
   };
-  
-  // Configuración de monitoreo
   monitoring: {
     checkInterval: number;
     priceDeviationAlert: number;
   };
-  
   createdAt: Date;
   updatedAt: Date;
-  
-  // Estadísticas
   stats: StrategyStats;
 }
 

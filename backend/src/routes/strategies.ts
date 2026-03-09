@@ -117,6 +117,7 @@ router.post('/:id/pools', async (req: Request, res: Response) => {
       upperPrice,
       amountA,
       amountB,
+      isActive:true
     });
 
     res.json({ success: true, data: pool });

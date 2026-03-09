@@ -1,3 +1,6 @@
+// CORRECCIÓN: Se eliminó la dependencia de 'next-themes' que no existe en proyectos Vite puro.
+// El Toaster ahora detecta el tema usando la clase 'dark' en el DOM directamente.
+
 import {
   CircleCheckIcon,
   InfoIcon,
@@ -5,11 +8,34 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from "lucide-react"
-import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { useEffect, useState } from "react"
+
+function useTheme() {
+  const [theme, setTheme] = useState<"light" | "dark">("light")
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      const isDark = document.documentElement.classList.contains("dark")
+      setTheme(isDark ? "dark" : "light")
+    })
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    })
+
+    // Check initial theme
+    setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light")
+
+    return () => observer.disconnect()
+  }, [])
+
+  return { theme }
+}
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  const { theme } = useTheme()
 
   return (
     <Sonner

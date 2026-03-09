@@ -20,6 +20,7 @@ import { useWeb3 } from '@/contexts/Web3Context';
 import { Wallet, LogOut, ChevronDown, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
+import { ConfigButton } from './ConfigDrawer';
 
 export function WalletConnect() {
   const { wallet, connect, disconnect, currentNetwork, availableNetworks, switchNetwork } = useWeb3();
@@ -60,6 +61,7 @@ export function WalletConnect() {
   if (wallet.isConnected && wallet.address) {
     return (
       <div className="flex items-center gap-2">
+        <ConfigButton />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="gap-2">
@@ -118,9 +120,11 @@ export function WalletConnect() {
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button className="gap-2">
+    <div className="flex items-center gap-2">
+      <ConfigButton />
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogTrigger asChild>
+          <Button className="gap-2">
           <Wallet className="w-4 h-4" />
           Conectar Wallet
         </Button>
@@ -162,5 +166,6 @@ export function WalletConnect() {
         </div>
       </DialogContent>
     </Dialog>
+    </div>
   );
 }

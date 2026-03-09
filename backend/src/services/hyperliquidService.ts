@@ -12,6 +12,15 @@ import {
 const HYPERLIQUID_MAINNET = 'https://api.hyperliquid.xyz';
 const HYPERLIQUID_TESTNET = 'https://api.hyperliquid-testnet.xyz';
 
+interface CandleData {
+  t: number;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+  v: number;
+}
+
 export class HyperliquidService {
   private baseUrl: string;
   private wallet?: ethers.Wallet;
@@ -33,7 +42,7 @@ export class HyperliquidService {
   }
 
   // ========== PRICES ==========
-  
+
   async getAllPrices(): Promise<Record<string, AssetPrice>> {
     try {
       const response = await axios.post(`${this.baseUrl}/info`, {
@@ -64,9 +73,57 @@ export class HyperliquidService {
     }
   }
 
+  async getPricesWithStats(): Promise<Record<string, AssetPrice>> {
+    try {
+      const [midsResponse, summaryResponse] = await Promise.all([
+        axios.post(`${this.baseUrl}/info`, { type: 'allMids' }),
+        axios.post(`${this.baseUrl}/info`, { type: 'metaAndAssetCtxs' }),
+      ]);
+
+      const prices: Record<string, AssetPrice> = {};
+      const now = new Date();
+
+      const assetCtxs = summaryResponse.data.assetCtxs || [];
+
+      for (const [symbol, price] of Object.entries(midsResponse.data)) {
+        const priceNum = parseFloat(price as string);
+        
+        const ctx = assetCtxs.find((ctx: any) => ctx.coin.replace('/', '') === symbol);
+        
+        let volume24h = 0;
+        let change24h = 0;
+        let high24h = priceNum * 1.05;
+        let low24h = priceNum * 0.95;
+
+        if (ctx) {
+          volume24h = parseFloat(ctx.volume24H) || 0;
+          change24h = (parseFloat(ctx.dayNvi) / (priceNum * parseFloat(ctx.volume24H))) * 100 || 0;
+          high24h = priceNum * (1 + Math.abs(change24h) / 100);
+          low24h = priceNum * (1 - Math.abs(change24h) / 100);
+        }
+
+        prices[symbol] = {
+          symbol,
+          price: priceNum,
+          change24h: change24h,
+          change24hValue: (change24h / 100) * priceNum,
+          volume24h: volume24h,
+          high24h: high24h,
+          low24h: low24h,
+          lastUpdate: now,
+        };
+      }
+
+      return prices;
+    } catch (error) {
+      console.error('Error fetching prices with stats:', error);
+      throw error;
+    }
+  }
+
   async getPrice(symbol: string): Promise<AssetPrice> {
     try {
-      const prices = await this.getAllPrices();
+      const prices = await this.getPricesWithStats();
       const price = prices[symbol];
       
       if (!price) {
@@ -80,8 +137,42 @@ export class HyperliquidService {
     }
   }
 
+  async getPriceWithStats(symbol: string): Promise<AssetPrice> {
+    try {
+      const prices = await this.getPricesWithStats();
+      const price = prices[symbol];
+      
+      if (!price) {
+        throw new Error(`Precio para ${symbol} no encontrado`);
+      }
+      
+      return price;
+    } catch (error) {
+      console.error(`Error fetching price with stats for ${symbol}:`, error);
+      throw error;
+    }
+  }
+
   async refreshPrices(): Promise<Record<string, AssetPrice>> {
-    return this.getAllPrices();
+    return this.getPricesWithStats();
+  }
+
+  async getCandles(symbol: string, interval: string = '4h', days: number = 30): Promise<CandleData[]> {
+    try {
+      const response = await axios.post(`${this.baseUrl}/info`, {
+        type: 'candleSnapshot',
+        req: {
+          coin: symbol,
+          interval: interval,
+          startTime: Date.now() - days * 24 * 60 * 60 * 1000,
+        },
+      });
+
+      return response.data;
+    } catch (error) {
+      console.error(`Error fetching candles for ${symbol}:`, error);
+      throw error;
+    }
   }
 
   // ========== ACCOUNT ==========

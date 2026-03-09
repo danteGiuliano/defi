@@ -74,7 +74,7 @@ router.post('/test/hyperliquid', async (req: Request, res: Response) => {
       hyperliquidService.setWallet(apiSecret);
     }
     
-    const mids = await hyperliquidService.getAllMids();
+    const mids = await hyperliquidService.getPricesWithStats();
     
     res.json({
       success: true,

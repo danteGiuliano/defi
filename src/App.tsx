@@ -13,9 +13,13 @@ import { PriceTicker } from '@/components/ui/custom/PriceTicker';
 import { StrategyForm } from '@/components/ui/custom/StrategyForm';
 import { StrategyList } from '@/components/ui/custom/StrategyList';
 import { AssetsDashboard } from '@/components/ui/custom/AssetsDashboard';
+import { PoolAnalysis } from '@/components/ui/custom/PoolAnalysis';
 import { useStrategies } from '@/hooks/useStrategies';
 import { Web3Provider } from '@/contexts/Web3Context';
+import { ApiProvider } from '@/contexts/ApiContext';
 import { Toaster } from '@/components/ui/sonner';
+import { ThemeProvider } from '@/components/providers/theme-provider';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { toast } from 'sonner';
 import { 
   Shield, 
@@ -68,11 +72,14 @@ function Dashboard() {
                 <Shield className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-xl font-bold">DeFi Hedge Bot Pro</h1>
+                <h1 className="text-xl font-bold">DeFi pool tradding</h1>
                 <p className="text-xs text-muted-foreground">Trading Automatizado Multi-Par</p>
               </div>
             </div>
-            <WalletConnect />
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <WalletConnect />
+            </div>
           </div>
         </div>
       </header>
@@ -173,6 +180,10 @@ function Dashboard() {
                 <BarChart3 className="w-4 h-4" />
                 Activos y Pools
               </TabsTrigger>
+              <TabsTrigger value="analysis" className="gap-2">
+                <LineChart className="w-4 h-4" />
+                Análisis de Pools
+              </TabsTrigger>
               <TabsTrigger value="docs" className="gap-2">
                 <BookOpen className="w-4 h-4" />
                 Documentación
@@ -210,6 +221,10 @@ function Dashboard() {
 
           <TabsContent value="assets">
             <AssetsDashboard />
+          </TabsContent>
+
+          <TabsContent value="analysis">
+            <PoolAnalysis />
           </TabsContent>
 
           <TabsContent value="docs">
@@ -366,10 +381,19 @@ function Dashboard() {
 
 function App() {
   return (
-    <Web3Provider>
-      <Dashboard />
-      <Toaster position="top-right" richColors />
-    </Web3Provider>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+    >
+      <ApiProvider>
+        <Web3Provider>
+          <Dashboard />
+          <Toaster position="top-right" richColors />
+        </Web3Provider>
+      </ApiProvider>
+    </ThemeProvider>
   );
 }
 

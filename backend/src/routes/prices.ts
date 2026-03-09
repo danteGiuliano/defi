@@ -4,11 +4,12 @@ import { HyperliquidService } from '../services/hyperliquidService';
 import { StrategyService } from '../services/strategyService';
 
 const router = Router();
-const strategyService = new StrategyService();
 
 router.get('/all', async (req: Request, res: Response) => {
   try {
-    const prices = strategyService.getAllAssetPrices();
+    const hyperliquidService = new HyperliquidService(false);
+    const prices = await hyperliquidService.getPricesWithStats();
+    
     res.json({
       success: true,
       data: prices,
@@ -25,11 +26,11 @@ router.get('/hyperliquid', async (req: Request, res: Response) => {
   try {
     const { testnet } = req.query;
     const hyperliquidService = new HyperliquidService(testnet === 'true');
-    const mids = await hyperliquidService.getAllMids();
+    const prices = await hyperliquidService.getAllPrices();
     
     res.json({
       success: true,
-      data: mids,
+      data: prices,
     });
   } catch (error) {
     res.status(500).json({
@@ -45,9 +46,8 @@ router.get('/hyperliquid/:coin', async (req: Request, res: Response) => {
     const { testnet } = req.query;
     
     const hyperliquidService = new HyperliquidService(testnet === 'true');
-    const mids = await hyperliquidService.getAllMids();
-    
-    const price = mids[coin.toUpperCase()];
+    const allPrices = await hyperliquidService.getAllPrices();
+    const price = allPrices[coin.toUpperCase()];
     
     if (!price) {
       return res.status(404).json({
@@ -58,10 +58,7 @@ router.get('/hyperliquid/:coin', async (req: Request, res: Response) => {
     
     res.json({
       success: true,
-      data: {
-        coin: coin.toUpperCase(),
-        price: parseFloat(price),
-      },
+      data: price,
     });
   } catch (error) {
     res.status(500).json({
@@ -94,13 +91,13 @@ router.get('/coingecko/:id', async (req: Request, res: Response) => {
 router.get('/market-data', async (req: Request, res: Response) => {
   try {
     const hyperliquidService = new HyperliquidService(false);
-    const mids = await hyperliquidService.getAllMids();
+    const prices = await hyperliquidService.getPricesWithStats();
     
-    const marketData = Object.entries(mids).map(([symbol, price]) => ({
+    const marketData = Object.entries(prices).map(([symbol, price]) => ({
       symbol,
-      price: parseFloat(price as string),
-      change24h: 0,
-      volume24h: 0,
+      price: price.price,
+      change24h: price.change24h,
+      volume24h: price.volume24h,
     }));
     
     res.json({

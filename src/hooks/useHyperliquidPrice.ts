@@ -4,14 +4,21 @@ import { hyperliquidApi } from '@/services/api';
 export type HyperliquidNetwork = 'testnet' | 'mainnet' | 'custom';
 
 interface UseHyperliquidPricesReturn {
-  prices: Record<string, any>;
+  prices: Record<string, AssetPriceData>;
   loading: boolean;
   error: string | null;
   fetchPrices: (network?: HyperliquidNetwork) => Promise<void>;
 }
 
+interface AssetPriceData {
+  symbol?: string;
+  price: number;
+  change24h?: number;
+  volume24h?: number;
+}
+
 export function useHyperliquidPrices(): UseHyperliquidPricesReturn {
-  const [prices, setPrices] = useState<Record<string, any>>({});
+  const [prices, setPrices] = useState<Record<string, AssetPriceData>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

@@ -8,8 +8,28 @@ import type {
   AssetPrice, 
   AccountBalance,
   TradingPair,
-  ApiResponse 
+  ApiResponse,
+  StrategyInput 
 } from '@/types';
+
+interface CandleData {
+  t: number;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+  v: number;
+}
+
+interface HyperliquidPosition {
+  coin: string;
+  size: number;
+  entryPrice: number;
+  leverage: number;
+  pnl: number;
+  roe: number;
+  isLong: boolean;
+}
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
@@ -39,13 +59,7 @@ export const strategyApi = {
     return response.data.data!;
   },
 
-  create: async (data: {
-    name: string;
-    network: 'mainnet' | 'testnet';
-    uniswapPrivateKey: string;
-    hyperliquidPrivateKey: string;
-    uniswapRpcUrl?: string;
-  }): Promise<Strategy> => {
+  create: async (data: StrategyInput): Promise<Strategy> => {
     const response = await apiClient.post<ApiResponse<Strategy>>('/strategies', data);
     if (!response.data.success) {
       throw new Error(response.data.error);
@@ -168,8 +182,8 @@ export const marketApi = {
     return response.data.data!;
   },
 
-  getCandles: async (symbol: string, testnet: boolean = false, interval: string = '4h', days: number = 30): Promise<any[]> => {
-    const response = await apiClient.get<ApiResponse<any[]>>(`/market/candles/${symbol}`, {
+  getCandles: async (symbol: string, testnet: boolean = false, interval: string = '4h', days: number = 30): Promise<CandleData[]> => {
+    const response = await apiClient.get<ApiResponse<CandleData[]>>(`/market/candles/${symbol}`, {
       params: { testnet, interval, days },
     });
     if (!response.data.success) {
@@ -207,8 +221,8 @@ export const marketApi = {
     return response.data.data || [];
   },
 
-  getPositions: async (privateKey: string, testnet: boolean = false): Promise<any[]> => {
-    const response = await apiClient.post<ApiResponse<any[]>>('/market/positions', {
+  getPositions: async (privateKey: string, testnet: boolean = false): Promise<HyperliquidPosition[]> => {
+    const response = await apiClient.post<ApiResponse<HyperliquidPosition[]>>('/market/positions', {
       privateKey,
       testnet,
     });
@@ -315,45 +329,45 @@ export const hyperliquidApi = {
     return response.data.data!;
   },
 
-  getPrices: async (network?: 'testnet' | 'mainnet' | 'custom'): Promise<Record<string, any>> => {
+  getPrices: async (network?: 'testnet' | 'mainnet' | 'custom'): Promise<Record<string, AssetPrice>> => {
     const queryParams = network ? `?network=${network}` : '';
-    const response = await apiClient.get<ApiResponse<Record<string, any>>>('/hyperliquid/prices' + queryParams);
+    const response = await apiClient.get<ApiResponse<Record<string, AssetPrice>>>('/hyperliquid/prices' + queryParams);
     if (!response.data.success) {
       throw new Error(response.data.error);
     }
     return response.data.data!;
   },
 
-  getPrice: async (symbol: string, network?: 'testnet' | 'mainnet' | 'custom'): Promise<any> => {
+  getPrice: async (symbol: string, network?: 'testnet' | 'mainnet' | 'custom'): Promise<AssetPrice> => {
     const queryParams = network ? `?network=${network}` : '';
-    const response = await apiClient.get<ApiResponse<any>>(`/hyperliquid/prices/${symbol}${queryParams}`);
+    const response = await apiClient.get<ApiResponse<AssetPrice>>(`/hyperliquid/prices/${symbol}${queryParams}`);
     if (!response.data.success) {
       throw new Error(response.data.error);
     }
     return response.data.data!;
   },
 
-  getBalance: async (address: string, network?: 'testnet' | 'mainnet' | 'custom'): Promise<any> => {
+  getBalance: async (address: string, network?: 'testnet' | 'mainnet' | 'custom'): Promise<AccountBalance> => {
     const queryParams = network ? `?network=${network}` : '';
-    const response = await apiClient.get<ApiResponse<any>>(`/hyperliquid/balance/${address}${queryParams}`);
+    const response = await apiClient.get<ApiResponse<AccountBalance>>(`/hyperliquid/balance/${address}${queryParams}`);
     if (!response.data.success) {
       throw new Error(response.data.error);
     }
     return response.data.data!;
   },
 
-  getPositions: async (address: string, network?: 'testnet' | 'mainnet' | 'custom'): Promise<any[]> => {
+  getPositions: async (address: string, network?: 'testnet' | 'mainnet' | 'custom'): Promise<HyperliquidPosition[]> => {
     const queryParams = network ? `?network=${network}` : '';
-    const response = await apiClient.get<ApiResponse<any[]>>(`/hyperliquid/positions/${address}${queryParams}`);
+    const response = await apiClient.get<ApiResponse<HyperliquidPosition[]>>(`/hyperliquid/positions/${address}${queryParams}`);
     if (!response.data.success) {
       throw new Error(response.data.error);
     }
     return response.data.data!;
   },
 
-  getPairs: async (network?: 'testnet' | 'mainnet' | 'custom'): Promise<any[]> => {
+  getPairs: async (network?: 'testnet' | 'mainnet' | 'custom'): Promise<TradingPair[]> => {
     const queryParams = network ? `?network=${network}` : '';
-    const response = await apiClient.get<ApiResponse<any[]>>('/hyperliquid/pairs' + queryParams);
+    const response = await apiClient.get<ApiResponse<TradingPair[]>>('/hyperliquid/pairs' + queryParams);
     if (!response.data.success) {
       throw new Error(response.data.error);
     }

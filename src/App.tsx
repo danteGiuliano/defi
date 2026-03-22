@@ -42,12 +42,13 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
+import type { StrategyInput } from '@/types';
 
 function Dashboard() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const { strategies, loading, createStrategy, startStrategy, stopStrategy, deleteStrategy } = useStrategies();
 
-  const handleCreateStrategy = async (data: any) => {
+  const handleCreateStrategy = async (data: StrategyInput) => {
     try {
       await createStrategy(data);
       toast.success('¡Estrategia creada exitosamente!');

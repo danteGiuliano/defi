@@ -3,6 +3,45 @@ import { ethers } from 'ethers';
 import axios from 'axios';
 import { NETWORKS } from '../config/networks';
 
+interface PriceData {
+  symbol: string;
+  price: number;
+  lastUpdate: Date;
+}
+
+interface TickerData {
+  s?: string;
+  markIxp?: string;
+  spx?: string;
+  last?: string;
+  cvl?: string;
+}
+
+interface PriceStatsData {
+  symbol: string;
+  price: number;
+  markPrice: number;
+  change24h: number;
+  change24hValue: number;
+  volume24h: number;
+  high24h: number;
+  low24h: number;
+  lastUpdate: Date;
+}
+
+interface AssetPosition {
+  position: {
+    coin: string;
+    szi: string;
+    entryPx: string;
+    leverage?: { value: string };
+    unrealizedPnl?: string;
+    roe?: { asap: string };
+  };
+}
+
+
+
 const HYPERLIQUID_MAINNET = 'https://api.hyperliquid.xyz';
 const HYPERLIQUID_TESTNET = 'https://api.hyperliquid-testnet.xyz';
 const HYPERLIQUID_CUSTOM = 'https://0x28a79d117f4467aab19970b5596d86bfdd7b7ccd';
@@ -138,7 +177,7 @@ router.post('/hyperliquid/connect', async (req: Request, res: Response) => {
           isConnected: true,
         },
       });
-    } catch (apiError) {
+    } catch {
       res.json({
         success: true,
         data: {
@@ -175,7 +214,7 @@ router.get('/hyperliquid/prices', async (req: Request, res: Response) => {
 
     const response = await axios.post(baseUrl, { type: 'allMids' }, { timeout: 10000 });
     
-    const prices: Record<string, any> = {};
+    const prices: Record<string, PriceData> = {};
     for (const [symbol, price] of Object.entries(response.data)) {
       prices[symbol] = {
         symbol,
@@ -218,8 +257,8 @@ router.get('/hyperliquid/prices/:symbol', async (req: Request, res: Response) =>
       axios.post(baseUrl, { type: 'ticker' }, { timeout: 5000 }),
     ]);
 
-    const mids: Record<string, any> = midsResponse.data || {};
-    const tickers: Record<string, any> = {};
+    const mids: Record<string, string> = midsResponse.data || {};
+    const tickers: Record<string, TickerData> = {};
 
     if (summaryResponse.data && Array.isArray(summaryResponse.data)) {
       for (const ticker of summaryResponse.data) {
@@ -228,20 +267,23 @@ router.get('/hyperliquid/prices/:symbol', async (req: Request, res: Response) =>
       }
     }
 
-    const midsData: Record<string, any> = {};
+    const midsData: Record<string, PriceStatsData> = {};
     for (const [coin, midPrice] of Object.entries(mids)) {
       const coinCleaned = coin.replace('/', '');
       const ticker = tickers[coinCleaned];
+      const spxValue = ticker?.spx ? parseFloat(ticker.spx) : 0;
+      const lastValue = ticker?.last ? parseFloat(ticker.last) : 0;
+      const cvlValue = ticker?.cvl ? parseFloat(ticker.cvl) : 0;
       
       midsData[coinCleaned] = {
         symbol: coinCleaned,
-        price: parseFloat(midPrice as string),
-        markPrice: ticker?.markIxp ? Number(ticker.markIxp) / 1e6 : parseFloat(midPrice as string),
-        change24h: ticker?.spx || 0,
-        change24hValue: ticker?.last || 0,
-        volume24h: ticker?.cvl || 0,
-        high24h: parseFloat(midPrice as string) * (1 + Math.abs(parseFloat(ticker?.spx || '0')) / 100),
-        low24h: parseFloat(midPrice as string) * (1 - Math.abs(parseFloat(ticker?.spx || '0')) / 100),
+        price: parseFloat(midPrice),
+        markPrice: ticker?.markIxp ? Number(ticker.markIxp) / 1e6 : parseFloat(midPrice),
+        change24h: spxValue,
+        change24hValue: lastValue,
+        volume24h: cvlValue,
+        high24h: parseFloat(midPrice) * (1 + Math.abs(spxValue) / 100),
+        low24h: parseFloat(midPrice) * (1 - Math.abs(spxValue) / 100),
         lastUpdate: new Date(),
       };
     }
@@ -290,11 +332,11 @@ router.get('/hyperliquid/balance/:address', async (req: Request, res: Response) 
 
     let totalMargin = 0;
     if (response.data.marginSummary) {
-      totalMargin = response.data.marginSummary.accountValue || 0;
+      totalMargin = Number(response.data.marginSummary.accountValue) || 0;
     }
 
     const balanceData = {
-      usdValue: parseFloat(totalMargin.toFixed(2)),
+      usdValue: Number(totalMargin.toFixed(2)),
       marginUsed: 0,
       netAccountValue: 0,
       withdrawable: false,
@@ -339,7 +381,7 @@ router.get('/hyperliquid/positions/:address', async (req: Request, res: Response
     const positions = response.data.assetPositions || [];
     return res.json({
       success: true,
-      data: positions.map((pos: any) => ({
+      data: positions.map((pos: AssetPosition) => ({
         coin: pos.position.coin,
         size: Math.abs(parseFloat(pos.position.szi)),
         entryPrice: parseFloat(pos.position.entryPx),

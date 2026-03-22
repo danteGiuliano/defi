@@ -4,9 +4,18 @@ import { AVAILABLE_PAIRS, type AssetPrice } from '@/types';
 
 const SYMBOLS_TO_FETCH = AVAILABLE_PAIRS.filter(p => p.isActive).map(p => p.baseAsset);
 
+interface CandleData {
+  t: number;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+  v: number;
+}
+
 export function usePoolAnalysis(testnet: boolean = false) {
   const [prices, setPrices] = useState<Record<string, AssetPrice>>({});
-  const [candles, setCandles] = useState<Record<string, any[]>>({});
+  const [candles, setCandles] = useState<Record<string, CandleData[]>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isMounted = useRef(true);

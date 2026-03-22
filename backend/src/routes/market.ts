@@ -219,7 +219,7 @@ router.post('/uniswap/balances', async (req: Request, res: Response) => {
           const balance = await uniswapService.getTokenBalance(tokenAddress, address);
           tokenBalances[token] = balance;
         }
-      } catch (e) {
+      } catch {
         // Token might not be in wallet
       }
     }

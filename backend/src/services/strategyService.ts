@@ -335,7 +335,7 @@ export class StrategyService {
     const activeStrategy = this.strategies.get(strategyId);
     if (!activeStrategy) return;
 
-    const { hyperliquidService, strategy } = activeStrategy;
+    const { strategy } = activeStrategy;
 
     for (const position of strategy.positions) {
       if (!position.isActive) continue;
@@ -411,7 +411,7 @@ export class StrategyService {
     const activeStrategy = this.strategies.get(strategyId);
     if (!activeStrategy || !activeStrategy.strategy.autoReopen.enabled) return;
 
-    const { strategy, hyperliquidService } = activeStrategy;
+    const { strategy } = activeStrategy;
     const { threshold, thresholdType, maxReopens } = strategy.autoReopen;
 
     // Find closed short positions that could be reopened

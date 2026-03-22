@@ -21,6 +21,34 @@ interface CandleData {
   v: number;
 }
 
+interface TickerInfo {
+  last?: string;
+  open?: string;
+  high?: string;
+  low?: string;
+  hp?: string;
+  lp?: string;
+  cvl?: string;
+  vl?: string;
+  volume24h?: string;
+  pnl24h?: string;
+  change24h?: string;
+  spx?: string;
+  high24h?: string;
+  low24h?: string;
+}
+
+interface PositionData {
+  position: {
+    coin: string;
+    szi: string;
+    entryPx: string;
+    leverage?: { value: string };
+    unrealizedPnl?: string;
+    roe?: { asap: string };
+  };
+}
+
 export class HyperliquidService {
   private baseUrl: string;
   private wallet?: ethers.Wallet;
@@ -93,8 +121,8 @@ export class HyperliquidService {
             coin: symbol,
           }, { timeout: 5000 });
           return { symbol, ticker: tickerResponse.data };
-        } catch (err: any) {
-          if (err.response?.status === 429) {
+        } catch (err: unknown) {
+          if (axios.isAxiosError(err) && err.response?.status === 429) {
             await new Promise(resolve => setTimeout(resolve, 1000));
             try {
               const tickerResponse = await axios.post(`${this.baseUrl}/info`, {
@@ -111,7 +139,7 @@ export class HyperliquidService {
       });
 
       const tickerResults = await Promise.all(tickerPromises);
-      const tickerMap: Record<string, any> = {};
+      const tickerMap: Record<string, TickerInfo> = {};
       for (const result of tickerResults) {
         if (result.ticker) {
           tickerMap[result.symbol] = result.ticker;
@@ -279,7 +307,7 @@ export class HyperliquidService {
     }
   }
 
-  async getPositions(): Promise<any[]> {
+  async getPositions(): Promise<PositionData[]> {
     if (!this.address) {
       throw new Error('Wallet no configurada');
     }
@@ -332,7 +360,7 @@ export class HyperliquidService {
         grouping: 'na',
       };
 
-      const signature = await this.signAction(action, timestamp);
+      const signature = await this.signAction(action);
 
       const response = await axios.post(`${this.baseUrl}/exchange`, {
         action,
@@ -391,7 +419,7 @@ export class HyperliquidService {
 
     try {
       const positions = await this.getPositions();
-      const position = positions.find((p: any) => p.position.coin === coin);
+      const position = positions.find((p) => p.position.coin === coin);
 
       if (!position) {
         throw new Error(`No hay posición abierta para ${coin}`);
@@ -416,7 +444,7 @@ export class HyperliquidService {
         grouping: 'na',
       };
 
-      const signature = await this.signAction(action, timestamp);
+      const signature = await this.signAction(action);
 
       const response = await axios.post(`${this.baseUrl}/exchange`, {
         action,
@@ -477,7 +505,7 @@ export class HyperliquidService {
         grouping: 'na',
       };
 
-      const signature = await this.signAction(action, timestamp);
+      const signature = await this.signAction(action);
 
       await axios.post(`${this.baseUrl}/exchange`, {
         action,
@@ -516,7 +544,7 @@ export class HyperliquidService {
         grouping: 'na',
       };
 
-      const signature = await this.signAction(action, timestamp);
+      const signature = await this.signAction(action);
 
       await axios.post(`${this.baseUrl}/exchange`, {
         action,
@@ -542,7 +570,7 @@ export class HyperliquidService {
         leverage,
       };
 
-      const signature = await this.signAction(action, timestamp);
+      const signature = await this.signAction(action);
 
       await axios.post(`${this.baseUrl}/exchange`, {
         action,
@@ -584,7 +612,7 @@ export class HyperliquidService {
     return entryPrice * (1 + takeProfitValue / 100);
   }
 
-  private async signAction(action: any, timestamp: number): Promise<string> {
+  private async signAction(action: Record<string, unknown>): Promise<string> {
     if (!this.wallet) {
       throw new Error('Wallet no configurada');
     }

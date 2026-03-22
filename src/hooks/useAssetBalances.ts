@@ -68,7 +68,7 @@ export function useAssetBalances() {
       const signerOrProvider = provider;
       const ethBalance = await signerOrProvider.getBalance(wallet.address!);
 
-      let assetBalances: AssetBalance[] = [
+      const assetBalances: AssetBalance[] = [
         {
           symbol: 'ETH',
           name: 'Ether',

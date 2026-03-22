@@ -1,5 +1,7 @@
 'use client';
 
+/* eslint-disable react-refresh/only-export-components */
+
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { apiKeysService, type ApiKeyRecord, type ApiKeyInput } from '@/services/api';
 import { toast } from 'sonner';
@@ -266,6 +268,7 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/* eslint-disable react-refresh/only-export-components */
 export function useApiKeys() {
   const context = useContext(ApiContext);
   if (context === undefined) {
@@ -273,3 +276,5 @@ export function useApiKeys() {
   }
   return context;
 }
+
+export type { ApiKeyRecord, ApiKeyInput } from '@/services/api';

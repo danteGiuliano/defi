@@ -65,7 +65,7 @@ router.post('/', (req: Request, res: Response) => {
 
 router.post('/test/hyperliquid', async (req: Request, res: Response) => {
   try {
-    const { apiKey, apiSecret, testnet } = req.body;
+    const { apiSecret, testnet } = req.body;
     
     const HyperliquidService = (await import('../services/hyperliquidService')).HyperliquidService;
     const hyperliquidService = new HyperliquidService(testnet);
@@ -94,7 +94,7 @@ router.post('/test/hyperliquid', async (req: Request, res: Response) => {
 
 router.post('/test/uniswap', async (req: Request, res: Response) => {
   try {
-    const { rpcUrl, privateKey, network } = req.body;
+    const { privateKey, network } = req.body;
     
     const UniswapService = (await import('../services/uniswapService')).UniswapService;
     const uniswapService = new UniswapService(network || 'sepolia', privateKey);

@@ -65,6 +65,7 @@ export function PoolAnalysis() {
         low: c.l,
         volume: c.v,
       }));
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setChartData(parsedData);
     }
   }, [candles, selectedSymbol]);

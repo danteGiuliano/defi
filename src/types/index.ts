@@ -150,7 +150,7 @@ export interface Alert {
   type: 'price_alert' | 'stop_loss' | 'take_profit' | 'liquidation_warning' | 'reopen' | 'error';
   message: string;
   severity: 'info' | 'warning' | 'error' | 'success';
-  data?: any;
+  data?: Record<string, unknown>;
   createdAt: string;
   read: boolean;
 }
@@ -172,6 +172,48 @@ export interface ApiResponse<T> {
   success: boolean;
   data?: T;
   error?: string;
+}
+
+export interface StrategyInput {
+  name: string;
+  network: 'mainnet' | 'testnet';
+  uniswapApiKey: string;
+  hyperliquidPrivateKey: string;
+  uniswapRpcUrl?: string;
+  pool: {
+    pair: string;
+    tokenA: string;
+    tokenB: string;
+    feeTier: number;
+    lowerPrice: number;
+    upperPrice: number;
+    amountA: string;
+    amountB: string;
+    isActive: boolean;
+  };
+  position: {
+    type: 'short' | 'long';
+    pair: string;
+    size: number;
+    entryPrice: number;
+    leverage: number;
+    margin: number;
+    stopLoss?: number;
+    stopLossType: 'percent' | 'fixed';
+    takeProfit?: number;
+    takeProfitType: 'percent' | 'fixed';
+    isHedge: boolean;
+  };
+  autoReopen: {
+    enabled: boolean;
+    threshold: number;
+    thresholdType: 'percent' | 'fixed';
+    maxReopens: number;
+  };
+  monitoring: {
+    checkInterval: number;
+    priceDeviationAlert: number;
+  };
 }
 
 export const AVAILABLE_PAIRS: TradingPair[] = [

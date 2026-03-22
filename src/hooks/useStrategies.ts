@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { strategyApi } from '@/services/api';
-import type { Strategy, Position, LiquidityPool, TradeExecution, Alert } from '@/types';
+import type { Strategy, Position, LiquidityPool, TradeExecution, Alert, StrategyInput } from '@/types';
 
 export function useStrategies() {
   const [strategies, setStrategies] = useState<Strategy[]>([]);
@@ -24,13 +24,7 @@ export function useStrategies() {
     fetchStrategies();
   }, [fetchStrategies]);
 
-  const createStrategy = useCallback(async (data: {
-    name: string;
-    network: 'mainnet' | 'testnet';
-    uniswapPrivateKey: string;
-    hyperliquidPrivateKey: string;
-    uniswapRpcUrl?: string;
-  }) => {
+  const createStrategy = useCallback(async (data: StrategyInput) => {
     setLoading(true);
     setError(null);
     try {

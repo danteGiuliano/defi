@@ -25,9 +25,10 @@ import { Eye, EyeOff, Lock, Unlock, AlertTriangle, CheckCircle2 } from 'lucide-r
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useApiKeys } from '@/contexts/ApiContext';
+import type { StrategyInput } from '@/types';
 
 interface StrategyFormProps {
-  onSubmit: (data: any) => Promise<void>;
+  onSubmit: (data: StrategyInput) => Promise<void>;
   isSubmitting?: boolean;
 }
 
@@ -70,6 +71,7 @@ export function StrategyForm({ onSubmit, isSubmitting = false }: StrategyFormPro
         setNetwork(apiKeys.hyperliquid.testnet ? 'testnet' : 'mainnet');
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiKeys]);
 
   // ── Pool config ───────────────────────────────────────

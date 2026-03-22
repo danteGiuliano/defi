@@ -1,9 +1,28 @@
 import { ethers } from 'ethers';
-import axios from 'axios';
+import axios, { isAxiosError } from 'axios';
 import { Pool, Position, nearestUsableTick, NonfungiblePositionManager } from '@uniswap/v3-sdk';
 import { Token, CurrencyAmount, Percent } from '@uniswap/sdk-core';
 import { NETWORKS } from '../config/networks';
 import { LiquidityPool } from '../types';
+
+interface QuoteResponse {
+  quoteId?: string;
+  amount?: string;
+  tokenIn?: string;
+  tokenOut?: string;
+  priceImpact?: string;
+  route?: Record<string, unknown>;
+}
+
+interface PositionInfo {
+  tokenId: string;
+  token0: string;
+  token1: string;
+  fee: number;
+  tickLower: number;
+  tickUpper: number;
+  liquidity: string;
+}
 
 const UNISWAP_API_URL = 'https://trade-api.gateway.uniswap.org/v1';
 
@@ -79,7 +98,7 @@ export class UniswapService {
     this.apiKey = apiKey;
   }
 
-  async getQuote(tokenIn: string, tokenOut: string, amount: string, swapper: string): Promise<any> {
+  async getQuote(tokenIn: string, tokenOut: string, amount: string, swapper: string): Promise<QuoteResponse> {
     if (!this.apiKey) {
       throw new Error('API Key de Uniswap no configurada');
     }
@@ -111,8 +130,8 @@ export class UniswapService {
         }
       );
       return response.data;
-    } catch (error: any) {
-      if (error.response?.data?.error) {
+    } catch (error: unknown) {
+      if (isAxiosError(error) && error.response?.data?.error) {
         throw new Error(`Uniswap API: ${error.response.data.error}`);
       }
       throw error;
@@ -293,7 +312,7 @@ export class UniswapService {
     };
   }
 
-  async getPosition(tokenId: string): Promise<any> {
+  async getPosition(tokenId: string): Promise<PositionInfo> {
     const networkConfig = NETWORKS[this.network];
     const npmAddress = networkConfig.uniswapPositionManager;
     const npmContract = new ethers.Contract(npmAddress, NPM_ABI, this.provider);

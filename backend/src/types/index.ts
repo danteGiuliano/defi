@@ -188,7 +188,7 @@ export interface Alert {
   type: 'price_alert' | 'stop_loss' | 'take_profit' | 'liquidation_warning' | 'reopen' | 'error';
   message: string;
   severity: 'info' | 'warning' | 'error' | 'success';
-  data?: any;
+  data?: Record<string, unknown>;
   createdAt: Date;
   read: boolean;
 }

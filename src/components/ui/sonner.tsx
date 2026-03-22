@@ -9,15 +9,22 @@ import {
   TriangleAlertIcon,
 } from "lucide-react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useCallback } from "react"
+
+function getInitialTheme(): "light" | "dark" {
+  return document.documentElement.classList.contains("dark") ? "dark" : "light";
+}
 
 function useTheme() {
-  const [theme, setTheme] = useState<"light" | "dark">("light")
+  const [theme, setTheme] = useState<"light" | "dark">(() => getInitialTheme())
+
+  const updateTheme = useCallback(() => {
+    setTheme(getInitialTheme())
+  }, [])
 
   useEffect(() => {
     const observer = new MutationObserver(() => {
-      const isDark = document.documentElement.classList.contains("dark")
-      setTheme(isDark ? "dark" : "light")
+      updateTheme()
     })
 
     observer.observe(document.documentElement, {
@@ -25,11 +32,8 @@ function useTheme() {
       attributeFilter: ["class"],
     })
 
-    // Check initial theme
-    setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light")
-
     return () => observer.disconnect()
-  }, [])
+  }, [updateTheme])
 
   return { theme }
 }

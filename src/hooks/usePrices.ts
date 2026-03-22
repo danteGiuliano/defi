@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { marketApi } from '@/services/api';
-import type { AssetPrice, TradingPair } from '@/types';
+import type { AssetPrice, TradingPair, AccountBalance } from '@/types';
 
 export function usePrices(testnet: boolean = false) {
   const [prices, setPrices] = useState<Record<string, AssetPrice>>({});
@@ -99,7 +99,7 @@ export function useTradingPairs() {
 }
 
 export function useAccountBalance(privateKey: string, testnet: boolean = false) {
-  const [balances, setBalances] = useState<any[]>([]);
+  const [balances, setBalances] = useState<AccountBalance[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

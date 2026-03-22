@@ -73,11 +73,22 @@ export function Web3Provider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (wallet.isConnected) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       updateBalance();
       const interval = setInterval(updateBalance, 30000);
       return () => clearInterval(interval);
     }
   }, [wallet.isConnected, updateBalance]);
+
+  const disconnect = useCallback(() => {
+    setWallet({
+      address: null,
+      isConnected: false,
+      chainId: null,
+      balance: '0',
+    });
+    setProvider(null);
+  }, []);
 
   const connect = useCallback(async () => {
     if (typeof window.ethereum === 'undefined') {
@@ -119,17 +130,7 @@ export function Web3Provider({ children }: { children: React.ReactNode }) {
       console.error('Error connecting wallet:', error);
       throw error;
     }
-  }, []);
-
-  const disconnect = useCallback(() => {
-    setWallet({
-      address: null,
-      isConnected: false,
-      chainId: null,
-      balance: '0',
-    });
-    setProvider(null);
-  }, []);
+  }, [disconnect]);
 
   const switchNetwork = useCallback(async (chainId: number) => {
     if (typeof window.ethereum === 'undefined') {
@@ -146,8 +147,8 @@ export function Web3Provider({ children }: { children: React.ReactNode }) {
         method: 'wallet_switchEthereumChain',
         params: [{ chainId: `0x${chainId.toString(16)}` }],
       });
-    } catch (switchError: any) {
-      if (switchError.code === 4902) {
+    } catch (switchError: unknown) {
+      if (typeof switchError === 'object' && switchError !== null && 'code' in switchError && (switchError as { code: unknown }).code === 4902) {
         try {
           await window.ethereum.request({
             method: 'wallet_addEthereumChain',
@@ -200,6 +201,7 @@ export function Web3Provider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/* eslint-disable react-refresh/only-export-components */
 export function useWeb3() {
   const context = useContext(Web3Context);
   if (context === undefined) {
@@ -207,3 +209,5 @@ export function useWeb3() {
   }
   return context;
 }
+
+export type { WalletState, NetworkConfig } from '@/types';

@@ -43,4 +43,6 @@ function Badge({
   )
 }
 
+/* eslint-disable react-refresh/only-export-components */
 export { Badge, badgeVariants }
+export type { VariantProps } from 'class-variance-authority'

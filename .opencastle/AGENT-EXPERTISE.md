@@ -9,6 +9,11 @@ Structured tracking of agent performance across sessions. Updated by the Team Le
 ## Developer
 
 ### Strong Areas
+- [2026-03-22] framer-motion-setup: success/retries=0, files: [package.json, src/App.tsx]
+- [2026-03-22] card-animations: success/retries=0, files: [src/components/ui/custom/StrategyList.tsx, src/components/ui/custom/AssetsDashboard.tsx, src/components/ui/custom/WalletAssets.tsx]
+- [2026-03-22] typescript-check: success/retries=0, files: [src]
+- [2026-03-22] lint-check: success/retries=0, files: [src]
+- [2026-03-22] build-check: success/retries=0, files: [src, package.json]
 
 | Area | Evidence | Last Updated |
 |------|----------|-------------|
@@ -21,6 +26,12 @@ Structured tracking of agent performance across sessions. Updated by the Team Le
 | _(no entries yet)_ | | |
 
 ### File Familiarity
+- package.json
+- src/App.tsx
+- src/components/ui/custom/StrategyList.tsx
+- src/components/ui/custom/AssetsDashboard.tsx
+- src/components/ui/custom/WalletAssets.tsx
+- src
 
 _(no entries yet)_
 

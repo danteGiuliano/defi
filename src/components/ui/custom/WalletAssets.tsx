@@ -1,7 +1,9 @@
+import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { TrendingUp, TrendingDown, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { fadeInUp, staggerChildren } from '@/components/ui/MotionWrapper';
 
 interface AssetBalance {
   symbol: string;
@@ -32,7 +34,12 @@ function ChangeIndicator({ change }: { change: number }) {
 
 function AssetRow({ asset }: { asset: AssetBalance }) {
   return (
-    <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors">
+    <motion.div
+      className="flex items-center justify-between p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors"
+      whileHover={{ scale: 1.01 }}
+      whileTap={{ scale: 0.99 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+    >
       <div className="flex items-center gap-3">
         {asset.icon ? (
           <img
@@ -64,7 +71,7 @@ function AssetRow({ asset }: { asset: AssetBalance }) {
           <ChangeIndicator change={asset.change24h} />
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -107,11 +114,18 @@ export function WalletAssets({ balances, loading, onRefresh }: WalletAssetsProps
             <p className="text-muted-foreground">No se encontraron activos</p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <motion.div 
+            className="space-y-2"
+            variants={staggerChildren}
+            initial="hidden"
+            animate="visible"
+          >
             {balances.map((asset) => (
-              <AssetRow key={asset.symbol} asset={asset} />
+              <motion.div key={asset.symbol} variants={fadeInUp}>
+                <AssetRow asset={asset} />
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         )}
 
         {!loading && balances.length > 0 && (

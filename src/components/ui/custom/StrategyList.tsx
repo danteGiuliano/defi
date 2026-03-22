@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -29,6 +30,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { fadeInUp, staggerChildren } from '@/components/ui/MotionWrapper';
 
 interface StrategyListProps {
   strategies: Strategy[];
@@ -95,6 +97,11 @@ function StrategyCard({
   const activePools = strategy.pools.filter(p => p.isActive);
 
   return (
+    <motion.div
+      whileHover={{ scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+    >
     <Card className="hover:shadow-lg transition-shadow">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
@@ -228,6 +235,7 @@ function StrategyCard({
         </DialogContent>
       </Dialog>
     </Card>
+    </motion.div>
   );
 }
 
@@ -257,17 +265,23 @@ export function StrategyList({
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <motion.div 
+      className="grid gap-4 md:grid-cols-2"
+      variants={staggerChildren}
+      initial="hidden"
+      animate="visible"
+    >
       {strategies.map((strategy) => (
-        <StrategyCard
-          key={strategy.id}
-          strategy={strategy}
-          onStart={onStart}
-          onStop={onStop}
-          onDelete={onDelete}
-          loading={loading}
-        />
+        <motion.div key={strategy.id} variants={fadeInUp}>
+          <StrategyCard
+            strategy={strategy}
+            onStart={onStart}
+            onStop={onStop}
+            onDelete={onDelete}
+            loading={loading}
+          />
+        </motion.div>
       ))}
-    </div>
+    </motion.div>
   );
 }

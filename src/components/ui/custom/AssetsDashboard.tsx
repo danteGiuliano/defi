@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { fadeInUp } from '@/components/ui/MotionWrapper';
 
 function PriceChange({ value }: { value: number }) {
   const isPositive = value >= 0;
@@ -55,59 +57,102 @@ function AssetCard({
   };
   
   return (
-    <Card className="hover:shadow-lg transition-shadow">
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className={cn(
-              'w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm',
-              isPositive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-            )}>
-              {symbol.slice(0, 2)}
+    <motion.div
+      whileHover={{ scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+    >
+      <Card className="hover:shadow-lg transition-shadow">
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className={cn(
+                'w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm',
+                isPositive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+              )}>
+                {symbol.slice(0, 2)}
+              </div>
+              <div>
+                <CardTitle className="text-lg">{symbol}</CardTitle>
+                <CardDescription>USD</CardDescription>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {isTrending === 'up' && (
+                <div className="flex items-center gap-1 text-green-500">
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+              )}
+              {isTrending === 'down' && (
+                <div className="flex items-center gap-1 text-red-500">
+                  <TrendingUp className="w-4 h-4 rotate-180" />
+                </div>
+              )}
+              <PriceChange value={change24h} />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <p className="text-3xl font-bold">${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <p className="text-muted-foreground">Alto 24h</p>
+              <p className="font-medium">${high24h.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
             </div>
             <div>
-              <CardTitle className="text-lg">{symbol}</CardTitle>
-              <CardDescription>USD</CardDescription>
+              <p className="text-muted-foreground">Bajo 24h</p>
+              <p className="font-medium">${low24h.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+            </div>
+            <div className="col-span-2">
+              <p className="text-muted-foreground">Volumen 24h</p>
+              <p className={cn('font-medium', volume24h > 0 ? 'text-blue-600' : 'text-muted-foreground')}>
+                {volume24h > 0 ? formatVolume(volume24h) : '--'}
+              </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            {isTrending === 'up' && (
-              <div className="flex items-center gap-1 text-green-500">
-                <TrendingUp className="w-4 h-4" />
-              </div>
-            )}
-            {isTrending === 'down' && (
-              <div className="flex items-center gap-1 text-red-500">
-                <TrendingUp className="w-4 h-4 rotate-180" />
-              </div>
-            )}
-            <PriceChange value={change24h} />
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div>
-          <p className="text-3xl font-bold">${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-        </div>
-        
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          <div>
-            <p className="text-muted-foreground">Alto 24h</p>
-            <p className="font-medium">${high24h.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground">Bajo 24h</p>
-            <p className="font-medium">${low24h.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-          </div>
-          <div className="col-span-2">
-            <p className="text-muted-foreground">Volumen 24h</p>
-            <p className={cn('font-medium', volume24h > 0 ? 'text-blue-600' : 'text-muted-foreground')}>
-              {volume24h > 0 ? formatVolume(volume24h) : '--'}
-            </p>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </motion.div>
+  );
+}
+
+function StatCard({ 
+  icon, 
+  label, 
+  value, 
+  subtext,
+  valueClassName 
+}: { 
+  icon: React.ReactNode; 
+  label: string; 
+  value: string | number; 
+  subtext: string;
+  valueClassName?: string;
+}) {
+  return (
+    <motion.div
+      whileHover={{ scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+    >
+      <Card>
+        <CardHeader className="pb-2">
+          <CardDescription className="flex items-center gap-2">
+            {icon}
+            {label}
+          </CardDescription>
+          <CardTitle className={cn('text-3xl', valueClassName)}>{value}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            {subtext}
+          </p>
+        </CardContent>
+      </Card>
+    </motion.div>
   );
 }
 
@@ -121,67 +166,31 @@ function StrategyStatsCard() {
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-      <Card>
-        <CardHeader className="pb-2">
-          <CardDescription className="flex items-center gap-2">
-            <Layers className="w-4 h-4" />
-            Estrategias Activas
-          </CardDescription>
-          <CardTitle className="text-3xl">{activeStrategies.length}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            de {strategies.length} totales
-          </p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="pb-2">
-          <CardDescription className="flex items-center gap-2">
-            <DollarSign className="w-4 h-4" />
-            Invertido Total
-          </CardDescription>
-          <CardTitle className="text-3xl">${totalInvested.toLocaleString('en-US', { maximumFractionDigits: 0 })}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            En pools y posiciones
-          </p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="pb-2">
-          <CardDescription className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4" />
-            Ganancia Neta
-          </CardDescription>
-          <CardTitle className={cn('text-3xl', totalProfit >= 0 ? 'text-green-500' : 'text-red-500')}>
-            ${totalProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Desde el inicio
-          </p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="pb-2">
-          <CardDescription className="flex items-center gap-2">
-            <Zap className="w-4 h-4" />
-            Operaciones
-          </CardDescription>
-          <CardTitle className="text-3xl">{totalTrades}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Trades ejecutados
-          </p>
-        </CardContent>
-      </Card>
+      <StatCard
+        icon={<Layers className="w-4 h-4" />}
+        label="Estrategias Activas"
+        value={activeStrategies.length}
+        subtext={`de ${strategies.length} totales`}
+      />
+      <StatCard
+        icon={<DollarSign className="w-4 h-4" />}
+        label="Invertido Total"
+        value={`$${totalInvested.toLocaleString('en-US', { maximumFractionDigits: 0 })}`}
+        subtext="En pools y posiciones"
+      />
+      <StatCard
+        icon={<TrendingUp className="w-4 h-4" />}
+        label="Ganancia Neta"
+        value={`$${totalProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+        subtext="Desde el inicio"
+        valueClassName={totalProfit >= 0 ? 'text-green-500' : 'text-red-500'}
+      />
+      <StatCard
+        icon={<Zap className="w-4 h-4" />}
+        label="Operaciones"
+        value={totalTrades}
+        subtext="Trades ejecutados"
+      />
     </div>
   );
 }
@@ -208,7 +217,13 @@ function PoolPerformance() {
             </p>
           ) : (
             strategies.flatMap(s => s.pools.filter(p => p.isActive)).map((pool) => (
-              <div key={pool.id} className="p-4 bg-muted rounded-lg">
+              <motion.div 
+                key={pool.id} 
+                className="p-4 bg-muted rounded-lg"
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.99 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+              >
                 <div className="flex items-center justify-between mb-3">
                   <div>
                     <p className="font-medium">{pool.pair}</p>
@@ -237,7 +252,7 @@ function PoolPerformance() {
                     <p className="font-medium text-green-500">{pool.apr.toFixed(2)}%</p>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             ))
           )}
         </div>
@@ -296,16 +311,22 @@ export function AssetsDashboard() {
               if (!assetPrice) return null;
               
               return (
-                <AssetCard
+                <motion.div
                   key={symbol}
-                  symbol={symbol}
-                  price={assetPrice.price}
-                  change24h={assetPrice.change24h}
-                  volume24h={assetPrice.volume24h}
-                  high24h={assetPrice.high24h}
-                  low24h={assetPrice.low24h}
-                  isTrending={assetPrice.isTrending}
-                />
+                  variants={fadeInUp}
+                  initial="hidden"
+                  animate="visible"
+                >
+                  <AssetCard
+                    symbol={symbol}
+                    price={assetPrice.price}
+                    change24h={assetPrice.change24h}
+                    volume24h={assetPrice.volume24h}
+                    high24h={assetPrice.high24h}
+                    low24h={assetPrice.low24h}
+                    isTrending={assetPrice.isTrending}
+                  />
+                </motion.div>
               );
             })}
           </div>

@@ -11,3 +11,10 @@
 - **Severity:** medium
 
 ---
+
+### ISSUE: Unused error variable in catch block
+- **File:** src/components/ui/custom/AssetsDashboard.tsx
+- **Description:** The 'error' variable in the catch block of handleRefresh is defined but never used
+- **Severity:** low
+
+---

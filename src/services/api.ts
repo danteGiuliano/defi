@@ -242,3 +242,121 @@ export const networkApi = {
     return response.data.data!;
   },
 };
+
+// ========== API KEYS ==========
+
+export interface ApiKeyRecord {
+  id: string;
+  service_type: 'uniswap' | 'hyperliquid';
+  api_key: string | null;
+  rpc_url: string | null;
+  is_testnet: boolean;
+  derived_address?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApiKeyInput {
+  service_type: 'uniswap' | 'hyperliquid';
+  api_key?: string;
+  api_secret?: string;
+  rpc_url?: string;
+  is_testnet?: boolean;
+}
+
+export interface TestParams {
+  api_key?: string;
+  api_secret?: string;
+  rpc_url?: string;
+  is_testnet?: boolean;
+}
+
+export const apiKeysService = {
+  getAll: async (): Promise<ApiResponse<ApiKeyRecord[]>> => {
+    const response = await apiClient.get<ApiResponse<ApiKeyRecord[]>>('/keys');
+    return response.data;
+  },
+
+  getByService: async (service: 'uniswap' | 'hyperliquid'): Promise<ApiResponse<ApiKeyRecord>> => {
+    const response = await apiClient.get<ApiResponse<ApiKeyRecord>>(`/keys/${service}`);
+    return response.data;
+  },
+
+  save: async (data: ApiKeyInput): Promise<ApiResponse<ApiKeyRecord>> => {
+    const response = await apiClient.post<ApiResponse<ApiKeyRecord>>('/keys', data);
+    return response.data;
+  },
+
+  delete: async (id: string): Promise<ApiResponse<void>> => {
+    const response = await apiClient.delete<ApiResponse<void>>(`/keys/${id}`);
+    return response.data;
+  },
+
+  testConnection: async (service: 'uniswap' | 'hyperliquid', params: TestParams): Promise<ApiResponse<{ connected: boolean }>> => {
+    const response = await apiClient.post<ApiResponse<{ connected: boolean }>>(
+      `/keys/test/${service}`,
+      params
+    );
+    return response.data;
+  },
+};
+
+// ========== HYPERLIQUID WALLET ==========
+
+export const hyperliquidApi = {
+  connectWallet: async (privateKey: string, network: 'testnet' | 'mainnet' | 'custom'): Promise<{ address: string; network: string; baseUrl: string }> => {
+    const response = await apiClient.post<ApiResponse<{ address: string; network: string; baseUrl: string }>>('/hyperliquid/connect', {
+      privateKey,
+      network,
+    });
+    if (!response.data.success) {
+      throw new Error(response.data.error);
+    }
+    return response.data.data!;
+  },
+
+  getPrices: async (network?: 'testnet' | 'mainnet' | 'custom'): Promise<Record<string, any>> => {
+    const queryParams = network ? `?network=${network}` : '';
+    const response = await apiClient.get<ApiResponse<Record<string, any>>>('/hyperliquid/prices' + queryParams);
+    if (!response.data.success) {
+      throw new Error(response.data.error);
+    }
+    return response.data.data!;
+  },
+
+  getPrice: async (symbol: string, network?: 'testnet' | 'mainnet' | 'custom'): Promise<any> => {
+    const queryParams = network ? `?network=${network}` : '';
+    const response = await apiClient.get<ApiResponse<any>>(`/hyperliquid/prices/${symbol}${queryParams}`);
+    if (!response.data.success) {
+      throw new Error(response.data.error);
+    }
+    return response.data.data!;
+  },
+
+  getBalance: async (address: string, network?: 'testnet' | 'mainnet' | 'custom'): Promise<any> => {
+    const queryParams = network ? `?network=${network}` : '';
+    const response = await apiClient.get<ApiResponse<any>>(`/hyperliquid/balance/${address}${queryParams}`);
+    if (!response.data.success) {
+      throw new Error(response.data.error);
+    }
+    return response.data.data!;
+  },
+
+  getPositions: async (address: string, network?: 'testnet' | 'mainnet' | 'custom'): Promise<any[]> => {
+    const queryParams = network ? `?network=${network}` : '';
+    const response = await apiClient.get<ApiResponse<any[]>>(`/hyperliquid/positions/${address}${queryParams}`);
+    if (!response.data.success) {
+      throw new Error(response.data.error);
+    }
+    return response.data.data!;
+  },
+
+  getPairs: async (network?: 'testnet' | 'mainnet' | 'custom'): Promise<any[]> => {
+    const queryParams = network ? `?network=${network}` : '';
+    const response = await apiClient.get<ApiResponse<any[]>>('/hyperliquid/pairs' + queryParams);
+    if (!response.data.success) {
+      throw new Error(response.data.error);
+    }
+    return response.data.data!;
+  },
+};

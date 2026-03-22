@@ -1,8 +1,11 @@
 import { ethers } from 'ethers';
+import axios from 'axios';
 import { Pool, Position, nearestUsableTick, NonfungiblePositionManager } from '@uniswap/v3-sdk';
 import { Token, CurrencyAmount, Percent } from '@uniswap/sdk-core';
-import { NETWORKS } from '../../config/networks';
+import { NETWORKS } from '../config/networks';
 import { LiquidityPool } from '../types';
+
+const UNISWAP_API_URL = 'https://trade-api.gateway.uniswap.org/v1';
 
 const NPM_ABI = [
   'function mint(tuple(address token0, address token1, uint24 fee, int24 tickLower, int24 tickUpper, uint256 amount0Desired, uint256 amount1Desired, uint256 amount0Min, uint256 amount1Min, address recipient, uint256 deadline)) external payable returns (uint256 tokenId, uint128 liquidity, uint256 amount0, uint256 amount1)',
@@ -54,9 +57,11 @@ export class UniswapService {
   private provider: ethers.JsonRpcProvider;
   private network: string;
   private wallet?: ethers.Wallet;
+  private apiKey?: string;
 
-  constructor(network: string, privateKey?: string, rpcUrl?: string) {
+  constructor(network: string, privateKey?: string, rpcUrl?: string, apiKey?: string) {
     this.network = network;
+    this.apiKey = apiKey;
     const networkConfig = NETWORKS[network];
     if (!networkConfig) {
       throw new Error(`Red ${network} no soportada`);
@@ -67,6 +72,50 @@ export class UniswapService {
     
     if (privateKey) {
       this.wallet = new ethers.Wallet(privateKey, this.provider);
+    }
+  }
+
+  setApiKey(apiKey: string) {
+    this.apiKey = apiKey;
+  }
+
+  async getQuote(tokenIn: string, tokenOut: string, amount: string, swapper: string): Promise<any> {
+    if (!this.apiKey) {
+      throw new Error('API Key de Uniswap no configurada');
+    }
+
+    try {
+      const response = await axios.post(
+        `${UNISWAP_API_URL}/quote`,
+        {
+          generatePermitAsTransaction: false,
+          autoSlippage: 'DEFAULT',
+          routingPreference: 'BEST_PRICE',
+          spreadOptimization: 'EXECUTION',
+          urgency: 'urgent',
+          permitAmount: 'FULL',
+          type: 'EXACT_INPUT',
+          amount: amount,
+          tokenInChainId: '1',
+          tokenOutChainId: '1',
+          tokenIn: tokenIn,
+          tokenOut: tokenOut,
+          swapper: swapper,
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': this.apiKey,
+            'x-universal-router-version': '2.0',
+          },
+        }
+      );
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.data?.error) {
+        throw new Error(`Uniswap API: ${error.response.data.error}`);
+      }
+      throw error;
     }
   }
 

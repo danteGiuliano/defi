@@ -1,12 +1,13 @@
+'use client';
+
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import { ethers } from 'ethers';
+import { apiKeysService, type ApiKeyRecord, type ApiKeyInput } from '@/services/api';
 import { toast } from 'sonner';
 
 export interface ApiKeys {
   uniswap: {
-    privateKey: string;
+    apiKey: string;
     rpcUrl: string;
-    address?: string;
   };
   hyperliquid: {
     privateKey: string;
@@ -16,42 +17,54 @@ export interface ApiKeys {
   lastUpdated: string;
 }
 
+interface TestConnectionParams {
+  api_key?: string;
+  api_secret?: string;
+  rpc_url?: string;
+  is_testnet?: boolean;
+}
+
 interface ApiContextType {
+  // Estado
   apiKeys: ApiKeys | null;
   isLoading: boolean;
   hasUniswapKeys: boolean;
   hasHyperliquidKeys: boolean;
+  isTestnetMode: boolean;
+  
+  // Métodos
+  loadApiKeys: () => Promise<void>;
   saveApiKeys: (keys: Omit<ApiKeys, 'lastUpdated'>) => Promise<void>;
-  clearApiKeys: () => void;
-  getUniswapPrivateKey: () => string | null;
+  clearApiKeys: (service?: 'uniswap' | 'hyperliquid' | 'all') => Promise<void>;
+  testConnection: (service: 'uniswap' | 'hyperliquid', params: TestConnectionParams) => Promise<boolean>;
+  
+  // Getters para compatibilidad
+  getUniswapApiKey: () => string | null;
   getHyperliquidPrivateKey: () => string | null;
   getUniswapRpcUrl: () => string | null;
   isTestnet: () => boolean;
 }
 
-const STORAGE_KEY = 'defi_hedge_api_keys';
-
 const ApiContext = createContext<ApiContextType | undefined>(undefined);
 
-function deriveAddressFromPrivateKey(privateKey: string): string | null {
-  try {
-    if (!privateKey) return null;
-    const cleanKey = privateKey.startsWith('0x') ? privateKey : `0x${privateKey}`;
-    const wallet = new ethers.Wallet(cleanKey);
-    return wallet.address;
-  } catch (error) {
-    console.error('Error deriving address:', error);
-    return null;
-  }
-}
-
-function validatePrivateKey(key: string): boolean {
-  if (!key) return false;
+// Validadores
+export function validateHyperliquidKey(key: string): { valid: boolean; error?: string } {
+  if (!key) return { valid: false, error: 'La clave está vacía' };
   const cleanKey = key.startsWith('0x') ? key.slice(2) : key;
-  return /^[0-9a-fA-F]{64}$/.test(cleanKey);
+  if (!/^[0-9a-fA-F]{64}$/.test(cleanKey)) {
+    return { valid: false, error: 'Debe tener 64 caracteres hexadecimales (0-9, a-f, A-F)' };
+  }
+  return { valid: true };
 }
 
-function validateRpcUrl(url: string): boolean {
+export function validateUniswapKey(key: string): { valid: boolean; error?: string } {
+  if (!key || key.length < 10) {
+    return { valid: false, error: 'API Key inválida (mínimo 10 caracteres)' };
+  }
+  return { valid: true };
+}
+
+export function validateRpcUrl(url: string): boolean {
   if (!url) return true;
   try {
     new URL(url);
@@ -62,70 +75,173 @@ function validateRpcUrl(url: string): boolean {
 }
 
 export function ApiProvider({ children }: { children: React.ReactNode }) {
-  const [apiKeys, setApiKeys] = useState<ApiKeys | null>(null);
+  const [uniswapKeys, setUniswapKeys] = useState<ApiKeyRecord | null>(null);
+  const [hyperliquidKeys, setHyperliquidKeys] = useState<ApiKeyRecord | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Cargar keys del backend al iniciar
+  const loadApiKeys = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const result = await apiKeysService.getAll();
+      if (result.success && result.data) {
+        const uniswap = result.data.find(k => k.service_type === 'uniswap');
+        const hyperliquid = result.data.find(k => k.service_type === 'hyperliquid');
+        setUniswapKeys(uniswap || null);
+        setHyperliquidKeys(hyperliquid || null);
+      }
+    } catch (error) {
+      console.error('Error loading API keys:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        setApiKeys(parsed);
-      } catch (error) {
-        console.error('Error parsing stored API keys:', error);
-        localStorage.removeItem(STORAGE_KEY);
+    loadApiKeys();
+  }, [loadApiKeys]);
+
+  // Guardar keys en el backend
+  const saveApiKeys = useCallback(async (keys: Omit<ApiKeys, 'lastUpdated'>) => {
+    // Validaciones para Uniswap
+    if (keys.uniswap.apiKey) {
+      const validation = validateUniswapKey(keys.uniswap.apiKey);
+      if (!validation.valid) {
+        throw new Error(`Uniswap: ${validation.error}`);
       }
     }
-    setIsLoading(false);
+
+    // Validaciones para Hyperliquid
+    if (keys.hyperliquid.privateKey) {
+      const validation = validateHyperliquidKey(keys.hyperliquid.privateKey);
+      if (!validation.valid) {
+        throw new Error(`Hyperliquid: ${validation.error}`);
+      }
+    }
+
+    if (keys.uniswap.rpcUrl && !validateRpcUrl(keys.uniswap.rpcUrl)) {
+      throw new Error('RPC URL inválida');
+    }
+
+    try {
+      // Guardar Uniswap keys
+      if (keys.uniswap.apiKey || keys.uniswap.rpcUrl) {
+        const uniswapInput: ApiKeyInput = {
+          service_type: 'uniswap',
+          api_key: keys.uniswap.apiKey,
+          rpc_url: keys.uniswap.rpcUrl,
+        };
+        const uniswapResult = await apiKeysService.save(uniswapInput);
+        
+        if (!uniswapResult.success) {
+          throw new Error(uniswapResult.error || 'Error al guardar claves de Uniswap');
+        }
+        
+        setUniswapKeys(uniswapResult.data!);
+      }
+
+      // Guardar Hyperliquid keys (la private key se encripta en el backend)
+      if (keys.hyperliquid.privateKey) {
+        const hyperliquidInput: ApiKeyInput = {
+          service_type: 'hyperliquid',
+          api_secret: keys.hyperliquid.privateKey,
+          is_testnet: keys.hyperliquid.testnet,
+        };
+        const hyperliquidResult = await apiKeysService.save(hyperliquidInput);
+        
+        if (!hyperliquidResult.success) {
+          throw new Error(hyperliquidResult.error || 'Error al guardar clave de Hyperliquid');
+        }
+        
+        setHyperliquidKeys(hyperliquidResult.data!);
+      }
+
+      toast.success('API keys guardadas correctamente');
+    } catch (error) {
+      console.error('Error saving API keys:', error);
+      throw error;
+    }
   }, []);
 
-  const saveApiKeys = useCallback(async (keys: Omit<ApiKeys, 'lastUpdated'>) => {
-    const uniswapAddress = deriveAddressFromPrivateKey(keys.uniswap.privateKey);
-    const hyperliquidAddress = deriveAddressFromPrivateKey(keys.hyperliquid.privateKey);
+  // Eliminar keys
+  const clearApiKeys = useCallback(async (service: 'uniswap' | 'hyperliquid' | 'all' = 'all') => {
+    try {
+      if (service === 'uniswap' || service === 'all') {
+        if (uniswapKeys?.id) {
+          await apiKeysService.delete(uniswapKeys.id);
+        }
+        setUniswapKeys(null);
+      }
+      
+      if (service === 'hyperliquid' || service === 'all') {
+        if (hyperliquidKeys?.id) {
+          await apiKeysService.delete(hyperliquidKeys.id);
+        }
+        setHyperliquidKeys(null);
+      }
 
-    const newKeys: ApiKeys = {
-      uniswap: {
-        privateKey: keys.uniswap.privateKey,
-        rpcUrl: keys.uniswap.rpcUrl,
-        address: uniswapAddress || '',
-      },
-      hyperliquid: {
-        privateKey: keys.hyperliquid.privateKey,
-        address: hyperliquidAddress || '',
-        testnet: keys.hyperliquid.testnet,
-      },
-      lastUpdated: new Date().toISOString(),
-    };
+      toast.info(service === 'all' ? 'API keys eliminadas' : `API key de ${service} eliminada`);
+    } catch {
+      console.error('Error clearing API keys');
+      throw new Error('Error al eliminar API keys');
+    }
+  }, [uniswapKeys, hyperliquidKeys]);
 
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newKeys));
-    setApiKeys(newKeys);
-    toast.success('API keys guardadas correctamente');
+  // Testear conexión
+  const testConnection = useCallback(async (
+    service: 'uniswap' | 'hyperliquid',
+    params: TestConnectionParams
+  ): Promise<boolean> => {
+    try {
+      const result = await apiKeysService.testConnection(service, params);
+      if (result.success && result.data?.connected) {
+        toast.success(`Conexión con ${service} exitosa`);
+        return true;
+      }
+      toast.error(result.error || 'Error de conexión');
+      return false;
+    } catch {
+      toast.error(`Error al conectar con ${service}`);
+      return false;
+    }
   }, []);
 
-  const clearApiKeys = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
-    setApiKeys(null);
-    toast.info('API keys eliminadas');
-  }, []);
-
-  const getUniswapPrivateKey = useCallback((): string | null => {
-    return apiKeys?.uniswap.privateKey || null;
-  }, [apiKeys]);
+  // Getters para compatibilidad
+  const getUniswapApiKey = useCallback((): string | null => {
+    return uniswapKeys?.api_key || null;
+  }, [uniswapKeys]);
 
   const getHyperliquidPrivateKey = useCallback((): string | null => {
-    return apiKeys?.hyperliquid.privateKey || null;
-  }, [apiKeys]);
+    // La private key está encriptada en el backend, nunca exponer en frontend
+    return null;
+  }, []);
 
   const getUniswapRpcUrl = useCallback((): string | null => {
-    return apiKeys?.uniswap.rpcUrl || null;
-  }, [apiKeys]);
+    return uniswapKeys?.rpc_url || null;
+  }, [uniswapKeys]);
 
   const isTestnet = useCallback((): boolean => {
-    return apiKeys?.hyperliquid.testnet ?? true;
-  }, [apiKeys]);
+    return hyperliquidKeys?.is_testnet ?? true;
+  }, [hyperliquidKeys]);
 
-  const hasUniswapKeys = Boolean(apiKeys?.uniswap.privateKey && validatePrivateKey(apiKeys.uniswap.privateKey));
-  const hasHyperliquidKeys = Boolean(apiKeys?.hyperliquid.privateKey && validatePrivateKey(apiKeys.hyperliquid.privateKey));
+  // Estados derivados
+  const hasUniswapKeys = Boolean(uniswapKeys?.api_key);
+  const hasHyperliquidKeys = Boolean(hyperliquidKeys?.id);
+  const isTestnetMode = hyperliquidKeys?.is_testnet ?? true;
+
+  // Combinar para backward compatibility
+  const apiKeys: ApiKeys | null = (hasUniswapKeys || hasHyperliquidKeys) ? {
+    uniswap: {
+      apiKey: uniswapKeys?.api_key || '',
+      rpcUrl: uniswapKeys?.rpc_url || '',
+    },
+    hyperliquid: {
+      privateKey: '', // No exponer la private key encriptada
+      address: hyperliquidKeys?.derived_address || '',
+      testnet: hyperliquidKeys?.is_testnet ?? true,
+    },
+    lastUpdated: hyperliquidKeys?.updated_at || uniswapKeys?.updated_at || new Date().toISOString(),
+  } : null;
 
   return (
     <ApiContext.Provider
@@ -134,9 +250,12 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         hasUniswapKeys,
         hasHyperliquidKeys,
+        isTestnetMode,
+        loadApiKeys,
         saveApiKeys,
         clearApiKeys,
-        getUniswapPrivateKey,
+        testConnection,
+        getUniswapApiKey,
         getHyperliquidPrivateKey,
         getUniswapRpcUrl,
         isTestnet,
@@ -154,5 +273,3 @@ export function useApiKeys() {
   }
   return context;
 }
-
-export { validatePrivateKey, validateRpcUrl };

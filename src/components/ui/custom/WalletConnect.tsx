@@ -21,9 +21,12 @@ import { Wallet, LogOut, ChevronDown, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { ConfigButton } from './ConfigDrawer';
+import { useAssetBalances } from '@/hooks/useAssetBalances';
+import { WalletAssets } from './WalletAssets';
 
 export function WalletConnect() {
   const { wallet, connect, disconnect, currentNetwork, availableNetworks, switchNetwork } = useWeb3();
+  const { balances, loading, refresh } = useAssetBalances();
   const [isConnecting, setIsConnecting] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -62,12 +65,19 @@ export function WalletConnect() {
     return (
       <div className="flex items-center gap-2">
         <ConfigButton />
+        
+        <WalletAssets 
+          balances={balances}
+          loading={loading}
+          onRefresh={refresh}
+        />
+        
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="gap-2">
               <span className="w-2 h-2 rounded-full bg-green-500" />
               {currentNetwork?.name || 'Red Desconocida'}
-              <ChevronDown className="w-4 h-4" />
+              <ChevronDown className="w-4 h-4 rotate-180" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
@@ -105,8 +115,8 @@ export function WalletConnect() {
             <DropdownMenuLabel>Cuenta</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <div className="px-3 py-2">
-              <p className="text-sm text-muted-foreground">Balance</p>
-              <p className="font-medium">{parseFloat(wallet.balance).toFixed(4)} ETH</p>
+              <p className="text-sm text-muted-foreground">ETH Balance</p>
+              <p className="font-bold">{parseFloat(wallet.balance).toFixed(4)} ETH</p>
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleDisconnect} className="text-red-600">

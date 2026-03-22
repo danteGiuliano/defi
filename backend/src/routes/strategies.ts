@@ -65,22 +65,22 @@ router.post('/', async (req: Request, res: Response) => {
     const { 
       name, 
       network, 
-      uniswapPrivateKey, 
+      uniswapApiKey, 
       hyperliquidPrivateKey,
       uniswapRpcUrl 
     } = req.body;
 
-    if (!uniswapPrivateKey || !hyperliquidPrivateKey) {
+    if (!uniswapApiKey || !hyperliquidPrivateKey) {
       return res.status(400).json({
         success: false,
-        error: 'Las claves privadas son requeridas',
+        error: 'La API Key de Uniswap y Private Key de Hyperliquid son requeridas',
       });
     }
 
     const strategy = await strategyService.createStrategy(
       name,
       network,
-      uniswapPrivateKey,
+      uniswapApiKey,
       hyperliquidPrivateKey,
       uniswapRpcUrl
     );

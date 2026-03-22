@@ -1,3 +1,13 @@
 node_modules
 .aider*
 .env
+
+# >>> OpenCastle managed (do not edit) >>>
+AGENTS.md
+.opencode/agents/
+.opencode/skills/
+.opencode/prompts/
+.opencode/workflows/
+!.opencastle/
+!opencode.json
+# <<< OpenCastle managed <<<

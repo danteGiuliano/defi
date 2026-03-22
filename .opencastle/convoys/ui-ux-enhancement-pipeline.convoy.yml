@@ -1,0 +1,8 @@
+name: UI/UX Enhancement
+version: 2
+branch: feat/ui-ux-enhancement
+on_failure: stop
+depends_on_convoy:
+  - .opencastle/convoys/ui-ux-enhancement-design-system-foundation.convoy.yml
+  - .opencastle/convoys/ui-ux-enhancement-component-migration.convoy.yml
+  - .opencastle/convoys/ui-ux-enhancement-animation-integration-and-verification.convoy.yml

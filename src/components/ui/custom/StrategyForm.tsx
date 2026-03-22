@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +24,7 @@ import { marketApi } from '@/services/api';
 import { Eye, EyeOff, Lock, Unlock, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useApiKeys } from '@/contexts/ApiContext';
 
 interface StrategyFormProps {
   onSubmit: (data: any) => Promise<void>;
@@ -40,6 +41,7 @@ const FEE_TIERS = [
 export function StrategyForm({ onSubmit, isSubmitting = false }: StrategyFormProps) {
   const { pairs } = useTradingPairs();
   const { prices } = usePrices(false);
+  const { apiKeys } = useApiKeys();
 
   const [activeTab, setActiveTab] = useState('general');
 
@@ -48,13 +50,27 @@ export function StrategyForm({ onSubmit, isSubmitting = false }: StrategyFormPro
   const [network, setNetwork] = useState<'mainnet' | 'testnet'>('testnet');
 
   // ── Wallets ───────────────────────────────────────────
-  const [uniswapPrivateKey,    setUniswapPrivateKey]    = useState('');
+  const [uniswapApiKey,       setUniswapApiKey]       = useState('');
   const [hyperliquidPrivateKey,setHyperliquidPrivateKey]= useState('');
   const [uniswapRpcUrl,        setUniswapRpcUrl]        = useState('');
   const [showUniswapKey,       setShowUniswapKey]       = useState(false);
   const [showHyperliquidKey,   setShowHyperliquidKey]   = useState(false);
   const [validatedWallets,     setValidatedWallets]     = useState({ uniswap: false, hyperliquid: false });
   const [validating,           setValidating]           = useState({ uniswap: false, hyperliquid: false });
+
+  // Load from global config
+  useEffect(() => {
+    if (apiKeys) {
+      if (apiKeys.uniswap.apiKey && !uniswapApiKey) {
+        setUniswapApiKey(apiKeys.uniswap.apiKey);
+        setUniswapRpcUrl(apiKeys.uniswap.rpcUrl || '');
+      }
+      if (apiKeys.hyperliquid.privateKey && !hyperliquidPrivateKey) {
+        setHyperliquidPrivateKey(apiKeys.hyperliquid.privateKey);
+        setNetwork(apiKeys.hyperliquid.testnet ? 'testnet' : 'mainnet');
+      }
+    }
+  }, [apiKeys]);
 
   // ── Pool config ───────────────────────────────────────
   const [selectedPair, setSelectedPair] = useState('ETH-USD');
@@ -95,8 +111,30 @@ export function StrategyForm({ onSubmit, isSubmitting = false }: StrategyFormPro
 
   // ── Wallet validation ─────────────────────────────────
   const handleValidateWallet = async (type: 'uniswap' | 'hyperliquid') => {
-    const privateKey = type === 'uniswap' ? uniswapPrivateKey : hyperliquidPrivateKey;
+    if (type === 'uniswap') {
+      if (!uniswapApiKey) {
+        toast.error('Por favor ingresa la API Key de Uniswap');
+        return;
+      }
+      setValidating(prev => ({ ...prev, [type]: true }));
+      try {
+        if (uniswapApiKey.length >= 10) {
+          toast.success(`Uniswap API Key configurada correctamente`);
+          setValidatedWallets(prev => ({ ...prev, [type]: true }));
+        } else {
+          throw new Error('API Key inválida');
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Error de validación';
+        toast.error(`Error al validar Uniswap: ${msg}`);
+        setValidatedWallets(prev => ({ ...prev, [type]: false }));
+      } finally {
+        setValidating(prev => ({ ...prev, [type]: false }));
+      }
+      return;
+    }
 
+    const privateKey = hyperliquidPrivateKey;
     if (!privateKey) {
       toast.error('Por favor ingresa una clave privada');
       return;
@@ -104,17 +142,8 @@ export function StrategyForm({ onSubmit, isSubmitting = false }: StrategyFormPro
 
     setValidating(prev => ({ ...prev, [type]: true }));
     try {
-      if (type === 'hyperliquid') {
-        const balances = await marketApi.getBalance(privateKey, network === 'testnet');
-        toast.success(`Hyperliquid validado. Balance: ${balances[0]?.total ?? 0} USDC`);
-      } else {
-        const balances = await marketApi.getUniswapBalances(
-          privateKey,
-          network === 'mainnet' ? 'ethereum' : 'sepolia',
-          uniswapRpcUrl || undefined,
-        );
-        toast.success(`Uniswap validado. ETH: ${String(balances.ETH ?? '0').slice(0, 6)}`);
-      }
+      const balances = await marketApi.getBalance(privateKey, network === 'testnet');
+      toast.success(`Hyperliquid validado. Balance: ${balances[0]?.total ?? 0} USDC`);
       setValidatedWallets(prev => ({ ...prev, [type]: true }));
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error de validación';
@@ -135,8 +164,8 @@ export function StrategyForm({ onSubmit, isSubmitting = false }: StrategyFormPro
       return;
     }
 
-    if (!uniswapPrivateKey || !hyperliquidPrivateKey) {
-      toast.error('Las claves privadas son requeridas');
+    if (!uniswapApiKey || !hyperliquidPrivateKey) {
+      toast.error('La API Key de Uniswap y Private Key de Hyperliquid son requeridas');
       setActiveTab('wallets');
       return;
     }
@@ -154,7 +183,7 @@ export function StrategyForm({ onSubmit, isSubmitting = false }: StrategyFormPro
       network,
 
       // Credentials
-      uniswapPrivateKey,
+      uniswapApiKey,
       hyperliquidPrivateKey,
       uniswapRpcUrl: uniswapRpcUrl || undefined,
 
@@ -294,17 +323,17 @@ export function StrategyForm({ onSubmit, isSubmitting = false }: StrategyFormPro
             <CardContent className="space-y-6">
               {/* Uniswap */}
               <div className="space-y-2">
-                <Label>Clave Privada Uniswap *</Label>
+                <Label>API Key Uniswap *</Label>
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <Input
                       type={showUniswapKey ? 'text' : 'password'}
-                      value={uniswapPrivateKey}
+                      value={uniswapApiKey}
                       onChange={(e) => {
-                        setUniswapPrivateKey(e.target.value);
+                        setUniswapApiKey(e.target.value);
                         setValidatedWallets(prev => ({ ...prev, uniswap: false }));
                       }}
-                      placeholder="0x..."
+                      placeholder="l9zxO2dnZiUkUPePbgCnpijrBQI1Hmjt3RReELlA9yc"
                     />
                     <Button
                       type="button"
@@ -320,7 +349,7 @@ export function StrategyForm({ onSubmit, isSubmitting = false }: StrategyFormPro
                     type="button"
                     variant={validatedWallets.uniswap ? 'default' : 'outline'}
                     onClick={() => handleValidateWallet('uniswap')}
-                    disabled={validating.uniswap || !uniswapPrivateKey}
+                    disabled={validating.uniswap || !uniswapApiKey}
                   >
                     {validating.uniswap
                       ? 'Validando...'

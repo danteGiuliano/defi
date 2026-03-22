@@ -1,6 +1,11 @@
 import { Router, Request, Response } from 'express';
 import { ethers } from 'ethers';
-import { NETWORKS } from '../../config/networks';
+import axios from 'axios';
+import { NETWORKS } from '../config/networks';
+
+const HYPERLIQUID_MAINNET = 'https://api.hyperliquid.xyz';
+const HYPERLIQUID_TESTNET = 'https://api.hyperliquid-testnet.xyz';
+const HYPERLIQUID_CUSTOM = 'https://0x28a79d117f4467aab19970b5596d86bfdd7b7ccd';
 
 const router = Router();
 
@@ -88,6 +93,305 @@ router.post('/balances', async (req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+// ========== HYPERLIQUID WALLET ==========
+
+router.post('/hyperliquid/connect', async (req: Request, res: Response) => {
+  try {
+    const { privateKey, network = 'testnet' } = req.body;
+
+    if (!privateKey) {
+      return res.status(400).json({
+        success: false,
+        error: 'Private key is required',
+      });
+    }
+
+    let baseUrl;
+    if (network === 'mainnet') {
+      baseUrl = HYPERLIQUID_MAINNET;
+    } else if (network === 'custom') {
+      baseUrl = HYPERLIQUID_CUSTOM;
+    } else {
+      baseUrl = HYPERLIQUID_TESTNET;
+    }
+
+    const wallet = new ethers.Wallet(privateKey);
+    const address = wallet.address;
+
+    // Conectar con Hyperliquid API
+    try {
+      await axios.post(baseUrl, {
+        type: 'meta',
+      }, { timeout: 5000 });
+      
+      res.json({
+        success: true,
+        data: {
+          address,
+          network: network === 'mainnet' ? 'Hyperliquid Mainnet' : 
+                   network === 'custom' ? 'Hyperliquid Custom' : 'Hyperliquid Testnet',
+          baseUrl,
+          isConnected: true,
+        },
+      });
+    } catch (apiError) {
+      res.json({
+        success: true,
+        data: {
+          address,
+          network: network === 'mainnet' ? 'Hyperliquid Mainnet' : 
+                   network === 'custom' ? 'Hyperliquid Custom' : 'Hyperliquid Testnet',
+          baseUrl,
+          isConnected: false,
+          warning: 'Wallet derivada correctamente pero no se pudo conectar a la API Hyperliquid',
+        },
+      });
+    }
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Invalid private key or network',
+    });
+  }
+});
+
+router.get('/hyperliquid/prices', async (req: Request, res: Response) => {
+  try {
+    const { network = 'testnet' } = req.query;
+    let baseUrl;
+
+    if (network === 'mainnet') {
+      baseUrl = HYPERLIQUID_MAINNET;
+    } else if (network === 'custom') {
+      baseUrl = HYPERLIQUID_CUSTOM;
+    } else {
+      baseUrl = HYPERLIQUID_TESTNET;
+    }
+
+    const response = await axios.post(baseUrl, { type: 'allMids' }, { timeout: 10000 });
+    
+    const prices: Record<string, any> = {};
+    for (const [symbol, price] of Object.entries(response.data)) {
+      prices[symbol] = {
+        symbol,
+        price: parseFloat(price as string),
+        lastUpdate: new Date(),
+      };
+    }
+
+    res.json({
+      success: true,
+      data: prices,
+      network: network === 'mainnet' ? 'Hyperliquid Mainnet' : 
+               network === 'custom' ? 'Hyperliquid Custom' : 'Hyperliquid Testnet',
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Error fetching prices from Hyperliquid',
+    });
+  }
+});
+
+router.get('/hyperliquid/prices/:symbol', async (req: Request, res: Response) => {
+  try {
+    const { symbol } = req.params;
+    const { network = 'testnet' } = req.query;
+    
+    let baseUrl;
+    if (network === 'mainnet') {
+      baseUrl = HYPERLIQUID_MAINNET;
+    } else if (network === 'custom') {
+      baseUrl = HYPERLIQUID_CUSTOM;
+    } else {
+      baseUrl = HYPERLIQUID_TESTNET;
+    }
+
+    const [midsResponse, summaryResponse] = await Promise.all([
+      axios.post(baseUrl, { type: 'allMids' }, { timeout: 5000 }),
+      axios.post(baseUrl, { type: 'ticker' }, { timeout: 5000 }),
+    ]);
+
+    const mids: Record<string, any> = midsResponse.data || {};
+    const tickers: Record<string, any> = {};
+
+    if (summaryResponse.data && Array.isArray(summaryResponse.data)) {
+      for (const ticker of summaryResponse.data) {
+        const coinName = ticker.s.replace('/', '');
+        tickers[coinName] = ticker;
+      }
+    }
+
+    const midsData: Record<string, any> = {};
+    for (const [coin, midPrice] of Object.entries(mids)) {
+      const coinCleaned = coin.replace('/', '');
+      const ticker = tickers[coinCleaned];
+      
+      midsData[coinCleaned] = {
+        symbol: coinCleaned,
+        price: parseFloat(midPrice as string),
+        markPrice: ticker?.markIxp ? Number(ticker.markIxp) / 1e6 : parseFloat(midPrice as string),
+        change24h: ticker?.spx || 0,
+        change24hValue: ticker?.last || 0,
+        volume24h: ticker?.cvl || 0,
+        high24h: parseFloat(midPrice as string) * (1 + Math.abs(parseFloat(ticker?.spx || '0')) / 100),
+        low24h: parseFloat(midPrice as string) * (1 - Math.abs(parseFloat(ticker?.spx || '0')) / 100),
+        lastUpdate: new Date(),
+      };
+    }
+
+    const price = midsData[symbol];
+    if (!price) {
+      return res.status(404).json({
+        success: false,
+        error: `Precio para ${symbol} no encontrado en Hyperliquid`,
+      });
+    }
+
+    res.json({
+      success: true,
+      data: price,
+      network: network === 'mainnet' ? 'Hyperliquid Mainnet' : 
+               network === 'custom' ? 'Hyperliquid Custom' : 'Hyperliquid Testnet',
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Error fetching price from Hyperliquid',
+    });
+  }
+});
+
+router.get('/hyperliquid/balance/:address', async (req: Request, res: Response) => {
+  try {
+    const { address } = req.params;
+    const { network = 'testnet' } = req.query;
+    
+    let baseUrl;
+    if (network === 'mainnet') {
+      baseUrl = HYPERLIQUID_MAINNET;
+    } else if (network === 'custom') {
+      baseUrl = HYPERLIQUID_CUSTOM;
+    } else {
+      baseUrl = HYPERLIQUID_TESTNET;
+    }
+
+    const response = await axios.post(baseUrl, {
+      type: 'clearinghouseState',
+      user: address,
+    }, { timeout: 10000 });
+
+    let totalMargin = 0;
+    if (response.data.marginSummary) {
+      totalMargin = response.data.marginSummary.accountValue || 0;
+    }
+
+    const balanceData = {
+      usdValue: parseFloat(totalMargin.toFixed(2)),
+      marginUsed: 0,
+      netAccountValue: 0,
+      withdrawable: false,
+      positionCredit: false,
+      crossMarginMargin: true,
+    };
+
+    res.json({
+      success: true,
+      data: balanceData,
+      network: network === 'mainnet' ? 'Hyperliquid Mainnet' : 
+               network === 'custom' ? 'Hyperliquid Custom' : 'Hyperliquid Testnet',
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Error fetching balance from Hyperliquid',
+    });
+  }
+});
+
+router.get('/hyperliquid/positions/:address', async (req: Request, res: Response) => {
+  try {
+    const { address } = req.params;
+    const { network = 'testnet' } = req.query;
+    
+    let baseUrl;
+    if (network === 'mainnet') {
+      baseUrl = HYPERLIQUID_MAINNET;
+    } else if (network === 'custom') {
+      baseUrl = HYPERLIQUID_CUSTOM;
+    } else {
+      baseUrl = HYPERLIQUID_TESTNET;
+    }
+
+    const response = await axios.post(baseUrl, {
+      type: 'clearinghouseState',
+      user: address,
+    }, { timeout: 10000 });
+
+    const positions = response.data.assetPositions || [];
+    return res.json({
+      success: true,
+      data: positions.map((pos: any) => ({
+        coin: pos.position.coin,
+        size: Math.abs(parseFloat(pos.position.szi)),
+        entryPrice: parseFloat(pos.position.entryPx),
+        leverage: parseFloat(pos.position.leverage?.value || '1'),
+        pnl: parseFloat(pos.position.unrealizedPnl || '0'),
+        roe: parseFloat(pos.position.roe?.asap || '0') * 100,
+        isLong: parseFloat(pos.position.szi) > 0,
+      })),
+      network: network === 'mainnet' ? 'Hyperliquid Mainnet' : 
+               network === 'custom' ? 'Hyperliquid Custom' : 'Hyperliquid Testnet',
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Error fetching positions from Hyperliquid',
+    });
+  }
+});
+
+router.get('/hyperliquid/pairs', async (req: Request, res: Response) => {
+  try {
+    const { network = 'testnet' } = req.query;
+    
+    let baseUrl;
+    if (network === 'mainnet') {
+      baseUrl = HYPERLIQUID_MAINNET;
+    } else if (network === 'custom') {
+      baseUrl = HYPERLIQUID_CUSTOM;
+    } else {
+      baseUrl = HYPERLIQUID_TESTNET;
+    }
+
+    const response = await axios.post(baseUrl, { type: 'meta' }, { timeout: 10000 });
+    
+    const pairs = response.data.assets.map((asset: string) => ({
+      symbol: asset.replace('/', ''),
+      baseAsset: asset.split('/')[0],
+      isActive: true,
+    }));
+
+    res.json({
+      success: true,
+      data: pairs,
+      network: network === 'mainnet' ? 'Hyperliquid Mainnet' : 
+               network === 'custom' ? 'Hyperliquid Custom' : 'Hyperliquid Testnet',
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Error fetching pairs from Hyperliquid',
     });
   }
 });

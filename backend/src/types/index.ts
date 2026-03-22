@@ -113,6 +113,15 @@ export interface Strategy {
   createdAt: Date;
   updatedAt: Date;
   stats: StrategyStats;
+  simulation?: SimulationConfig;
+}
+
+// Configuración del modo simulación
+export interface SimulationConfig {
+  enabled: boolean;
+  initialCapital: number;
+  maxDrawdown: number;
+  recordAllPrices: boolean;
 }
 
 export interface StrategyStats {
@@ -143,6 +152,7 @@ export interface AssetPrice {
   low24h: number;
   openInterest?: number;
   fundingRate?: number;
+  isTrending?: 'up' | 'down' | 'neutral';
   lastUpdate: Date;
 }
 
@@ -187,6 +197,29 @@ export interface ApiResponse<T> {
   success: boolean;
   data?: T;
   error?: string;
+}
+
+export interface ApiKeyRecord {
+  id: string;
+  service_type: 'uniswap' | 'hyperliquid';
+  api_key: string | null;
+  api_secret: string | null;
+  rpc_url: string | null;
+  is_testnet: boolean;
+  encrypted_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ApiKeyInput {
+  id?: string;
+  service_type: 'uniswap' | 'hyperliquid';
+  api_key?: string;
+  api_secret?: string;
+  rpc_url?: string;
+  is_testnet?: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export const AVAILABLE_PAIRS: TradingPair[] = [

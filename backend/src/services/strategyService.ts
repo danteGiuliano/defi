@@ -2,6 +2,7 @@ import { ethers } from 'ethers';
 import cron from 'node-cron';
 import { UniswapService } from './uniswapService';
 import { HyperliquidService } from './hyperliquidService';
+import { simulationService, SimulationState } from './simulationService';
 import { 
   Strategy, 
   Position, 
@@ -9,7 +10,6 @@ import {
   TradeExecution, 
   Alert,
   AssetPrice,
-  StrategyStats,
   TradingPair 
 } from '../types';
 
@@ -36,7 +36,7 @@ export class StrategyService {
   async createStrategy(
     name: string,
     network: 'mainnet' | 'testnet',
-    uniswapPrivateKey: string,
+    uniswapApiKey: string,
     hyperliquidPrivateKey: string,
     uniswapRpcUrl?: string
   ): Promise<Strategy> {
@@ -76,12 +76,19 @@ export class StrategyService {
         sharpeRatio: 0,
         lastUpdated: new Date(),
       },
+      simulation: {
+        enabled: network === 'testnet', // Por defecto testnet usa simulación
+        initialCapital: 10000,
+        maxDrawdown: 20,
+        recordAllPrices: true,
+      },
     };
 
     const uniswapService = new UniswapService(
       network === 'mainnet' ? 'ethereum' : 'sepolia',
-      uniswapPrivateKey,
-      uniswapRpcUrl
+      undefined,
+      uniswapRpcUrl,
+      uniswapApiKey
     );
 
     const hyperliquidService = new HyperliquidService(network === 'testnet');
@@ -110,7 +117,7 @@ export class StrategyService {
     const { uniswapService } = activeStrategy;
 
     // Approve tokens
-    const networkConfig = (await import('../../config/networks')).NETWORKS[activeStrategy.strategy.network === 'mainnet' ? 'ethereum' : 'sepolia'];
+    const networkConfig = (await import('../config/networks')).NETWORKS[activeStrategy.strategy.network === 'mainnet' ? 'ethereum' : 'sepolia'];
     const npmAddress = networkConfig.uniswapPositionManager;
 
     await this.approveTokens(uniswapService, pool.tokenA, pool.tokenB, npmAddress);
@@ -562,5 +569,23 @@ export class StrategyService {
 
   getAvailablePairs(): TradingPair[] {
     return (new HyperliquidService(false)).getAvailablePairs();
+  }
+
+  // ========== SIMULATION ==========
+
+  getSimulation(strategyId: string): SimulationState | null {
+    return simulationService.getSimulation(strategyId);
+  }
+
+  startSimulation(strategyId: string): SimulationState {
+    return simulationService.createSimulation(strategyId);
+  }
+
+  stopSimulation(strategyId: string): void {
+    simulationService.stopSimulation(strategyId);
+  }
+
+  deleteSimulation(strategyId: string): void {
+    simulationService.deleteSimulation(strategyId);
   }
 }

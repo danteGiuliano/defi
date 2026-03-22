@@ -114,6 +114,7 @@ export interface AssetPrice {
   low24h: number;
   openInterest?: number;
   fundingRate?: number;
+  isTrending?: 'up' | 'down' | 'neutral';
   lastUpdate: string;
 }
 

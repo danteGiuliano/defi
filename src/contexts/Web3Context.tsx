@@ -42,6 +42,7 @@ interface Web3ContextType {
   getSigner: () => Promise<ethers.JsonRpcSigner | null>;
   currentNetwork: NetworkConfig | null;
   availableNetworks: NetworkConfig[];
+  provider: ethers.BrowserProvider | null;
 }
 
 const Web3Context = createContext<Web3ContextType | undefined>(undefined);
@@ -191,6 +192,7 @@ export function Web3Provider({ children }: { children: React.ReactNode }) {
         getSigner,
         currentNetwork,
         availableNetworks,
+        provider,
       }}
     >
       {children}

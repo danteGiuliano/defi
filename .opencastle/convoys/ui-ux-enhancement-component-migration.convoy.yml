@@ -1,0 +1,242 @@
+# .opencastle/convoys/component-migration.convoy.yml
+name: Component Migration
+version: 1
+concurrency: 2
+on_failure: continue
+branch: feat/ui-enhancement
+defaults:
+  timeout: 30m
+  max_retries: 1
+  review: fast
+  inject_lessons: true
+  track_discovered_issues: true
+  avoid_weak_agents: true
+  circuit_breaker:
+    threshold: 2
+    cooldown_ms: 300000
+  detect_drift: true
+  built_in_gates:
+    secret_scan: true
+    blast_radius: true
+    browser_test: auto
+    regression_test: auto
+  max_concurrent_reviews: 3
+guard:
+  enabled: true
+tasks:
+  - id: strategy-components
+    agent: developer
+    description: Migrate Strategy components to semantic tokens
+    timeout: 30m
+    files:
+      - src/components/ui/custom/StrategyList.tsx
+      - src/components/ui/custom/StrategyForm.tsx
+    prompt: >-
+      Migrate Strategy components to use semantic design tokens and add Framer Motion animations.
+
+
+      ## Objective
+
+      Replace all hardcoded Tailwind color classes with semantic CSS variables (e.g., bg-background, text-foreground,
+      border-border). Add card hover animations using Framer Motion. Replace any custom empty state implementations with
+      the existing `<Empty>` component.
+
+
+      ## Files to modify
+
+      - `src/components/ui/custom/StrategyList.tsx`
+
+      - `src/components/ui/custom/StrategyForm.tsx`
+
+
+      ## Requirements
+
+      1. Replace hardcoded colors (e.g., `bg-slate-900`, `text-gray-400`) with semantic tokens from the design system
+      (Phase 1)
+
+      2. Add card hover animations with Framer Motion (scale: 1.02, subtle shadow increase)
+
+      3. Replace any custom empty/loading states with the existing `<Empty>` and `<Skeleton>` components from
+      `@/components/ui/`
+
+      4. Add visible focus states to all interactive elements: `ring-2 ring-primary ring-offset-2`
+
+      5. Ensure TypeScript strict mode passes with zero errors
+
+      6. Maintain all existing props and API surfaces — no breaking changes
+
+
+      ## Acceptance Criteria
+
+      - [ ] Zero hardcoded Tailwind color classes outside semantic CSS variables
+
+      - [ ] Cards have hover animation using Framer Motion
+
+      - [ ] Empty state uses `<Empty>` component
+
+      - [ ] All icon-only buttons have aria-labels
+
+      - [ ] `npm run lint` passes
+
+      - [ ] `npm run build` succeeds
+  - id: dashboard-components
+    agent: developer
+    description: Migrate Dashboard components with Skeletons and animations
+    timeout: 30m
+    files:
+      - src/components/ui/custom/AssetsDashboard.tsx
+      - src/components/ui/custom/PoolAnalysis.tsx
+      - src/components/ui/custom/PriceTicker.tsx
+    prompt: >-
+      Migrate Dashboard components to use semantic design tokens, add Skeleton loaders, and implement entrance
+      animations.
+
+
+      ## Objective
+
+      Replace hardcoded Tailwind colors with semantic tokens, add loading skeleton states using existing `<Skeleton>`
+      component, and add Framer Motion entrance animations for data-heavy components.
+
+
+      ## Files to modify
+
+      - `src/components/ui/custom/AssetsDashboard.tsx`
+
+      - `src/components/ui/custom/PoolAnalysis.tsx`
+
+      - `src/components/ui/custom/PriceTicker.tsx`
+
+
+      ## Requirements
+
+      1. Replace all hardcoded colors with semantic tokens from the design system (Phase 1)
+
+      2. Add `<Skeleton>` component from `@/components/ui/` for loading states in data-heavy areas
+
+      3. Add entrance animations using Framer Motion (fade-in + slight translateY)
+
+      4. Add visible focus states: `ring-2 ring-primary ring-offset-2`
+
+      5. Ensure TypeScript strict mode passes
+
+      6. Maintain all existing props and API surfaces
+
+
+      ## Acceptance Criteria
+
+      - [ ] Zero hardcoded Tailwind color classes outside semantic CSS variables
+
+      - [ ] Loading states use `<Skeleton>` component
+
+      - [ ] Components have entrance animations with Framer Motion
+
+      - [ ] All icon-only buttons have aria-labels
+
+      - [ ] `npm run lint` passes
+
+      - [ ] `npm run build` succeeds
+  - id: wallet-components
+    agent: developer
+    description: Migrate Wallet components with hover animations
+    timeout: 30m
+    files:
+      - src/components/ui/custom/WalletConnect.tsx
+      - src/components/ui/custom/WalletAssets.tsx
+    prompt: >-
+      Migrate Wallet components to use semantic design tokens and add hover animations.
+
+
+      ## Objective
+
+      Standardize card padding, replace hardcoded colors with semantic tokens, add hover animations to cards, and ensure
+      accessibility with aria-labels on icon buttons.
+
+
+      ## Files to modify
+
+      - `src/components/ui/custom/WalletConnect.tsx`
+
+      - `src/components/ui/custom/WalletAssets.tsx`
+
+
+      ## Requirements
+
+      1. Replace hardcoded colors with semantic tokens from the design system (Phase 1)
+
+      2. Standardize card padding to use consistent spacing tokens (e.g., p-6)
+
+      3. Add card hover animations with Framer Motion
+
+      4. Add visible focus states: `ring-2 ring-primary ring-offset-2`
+
+      5. Add aria-labels to all icon-only buttons
+
+      6. Ensure TypeScript strict mode passes
+
+
+      ## Acceptance Criteria
+
+      - [ ] Zero hardcoded Tailwind color classes outside semantic CSS variables
+
+      - [ ] Cards have consistent padding using design tokens
+
+      - [ ] Cards have hover animation using Framer Motion
+
+      - [ ] All icon-only buttons have aria-labels
+
+      - [ ] `npm run lint` passes
+
+      - [ ] `npm run build` succeeds
+  - id: config-drawer
+    agent: developer
+    description: Migrate ConfigDrawer with focus states and transitions
+    timeout: 30m
+    files:
+      - src/components/ui/custom/ConfigDrawer.tsx
+    prompt: >-
+      Migrate ConfigDrawer component to use semantic design tokens, add focus states, and implement smooth transitions.
+
+
+      ## Objective
+
+      Standardize the drawer styling with semantic tokens, add visible focus states for accessibility, and implement
+      smooth open/close transitions.
+
+
+      ## Files to modify
+
+      - `src/components/ui/custom/ConfigDrawer.tsx`
+
+
+      ## Requirements
+
+      1. Replace all hardcoded colors with semantic tokens from the design system (Phase 1)
+
+      2. Standardize border-radius, padding, and spacing using design tokens
+
+      3. Add visible focus states to all interactive elements: `ring-2 ring-primary ring-offset-2`
+
+      4. Add smooth open/close transitions using Framer Motion
+
+      5. Ensure TypeScript strict mode passes
+
+      6. Maintain all existing props and API surfaces
+
+
+      ## Acceptance Criteria
+
+      - [ ] Zero hardcoded Tailwind color classes outside semantic CSS variables
+
+      - [ ] Drawer has smooth open/close animations
+
+      - [ ] All interactive elements have visible focus states
+
+      - [ ] All icon-only buttons have aria-labels
+
+      - [ ] `npm run lint` passes
+
+      - [ ] `npm run build` succeeds
+gates:
+  - npm run lint
+  - npm run build
+gate_retries: 1

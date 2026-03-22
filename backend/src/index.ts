@@ -1,11 +1,12 @@
+import dotenv from 'dotenv';
+dotenv.config();
+
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
-
+import walletRouter from './routes/wallet';
 import strategiesRouter from './routes/strategies';
 import marketRouter from './routes/market';
-
-dotenv.config();
+import apiKeysRouter from './routes/apiKeys';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -14,8 +15,10 @@ app.use(cors());
 app.use(express.json());
 
 // Routes
+app.use('/api', walletRouter);
 app.use('/api/strategies', strategiesRouter);
 app.use('/api/market', marketRouter);
+app.use('/api', apiKeysRouter);
 
 // Health check
 app.get('/api/health', (req, res) => {

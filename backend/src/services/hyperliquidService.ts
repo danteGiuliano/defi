@@ -75,32 +75,83 @@ export class HyperliquidService {
 
   async getPricesWithStats(): Promise<Record<string, AssetPrice>> {
     try {
-      const [midsResponse, summaryResponse] = await Promise.all([
-        axios.post(`${this.baseUrl}/info`, { type: 'allMids' }),
-        axios.post(`${this.baseUrl}/info`, { type: 'metaAndAssetCtxs' }),
-      ]);
+      const midsResponse = await axios.post(`${this.baseUrl}/info`, {
+        type: 'allMids',
+      });
 
       const prices: Record<string, AssetPrice> = {};
       const now = new Date();
+      const symbols = Object.keys(midsResponse.data);
 
-      const assetCtxs = summaryResponse.data.assetCtxs || [];
+      const tickerPromises = symbols.slice(0, 10).map(async (symbol, index) => {
+        if (index > 0) {
+          await new Promise(resolve => setTimeout(resolve, 200));
+        }
+        try {
+          const tickerResponse = await axios.post(`${this.baseUrl}/info`, {
+            type: 'ticker',
+            coin: symbol,
+          }, { timeout: 5000 });
+          return { symbol, ticker: tickerResponse.data };
+        } catch (err: any) {
+          if (err.response?.status === 429) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            try {
+              const tickerResponse = await axios.post(`${this.baseUrl}/info`, {
+                type: 'ticker',
+                coin: symbol,
+              }, { timeout: 5000 });
+              return { symbol, ticker: tickerResponse.data };
+            } catch {
+              console.warn(`Failed to fetch ticker for ${symbol} after retry`);
+            }
+          }
+          return { symbol, ticker: null };
+        }
+      });
+
+      const tickerResults = await Promise.all(tickerPromises);
+      const tickerMap: Record<string, any> = {};
+      for (const result of tickerResults) {
+        if (result.ticker) {
+          tickerMap[result.symbol] = result.ticker;
+        }
+      }
 
       for (const [symbol, price] of Object.entries(midsResponse.data)) {
         const priceNum = parseFloat(price as string);
-        
-        const ctx = assetCtxs.find((ctx: any) => ctx.coin.replace('/', '') === symbol);
+        const ticker = tickerMap[symbol];
         
         let volume24h = 0;
         let change24h = 0;
-        let high24h = priceNum * 1.05;
-        let low24h = priceNum * 0.95;
+        let high24h = priceNum;
+        let low24h = priceNum;
 
-        if (ctx) {
-          volume24h = parseFloat(ctx.volume24H) || 0;
-          change24h = (parseFloat(ctx.dayNvi) / (priceNum * parseFloat(ctx.volume24H))) * 100 || 0;
-          high24h = priceNum * (1 + Math.abs(change24h) / 100);
-          low24h = priceNum * (1 - Math.abs(change24h) / 100);
+        if (ticker) {
+          volume24h = parseFloat(ticker.cvl || ticker.vl || ticker.volume24h || '0') || 0;
+          
+          if (ticker.last && ticker.open) {
+            const lastPx = parseFloat(ticker.last);
+            const openPx = parseFloat(ticker.open);
+            change24h = openPx > 0 ? ((lastPx - openPx) / openPx) * 100 : 0;
+          } else if (ticker.pnl24h) {
+            change24h = parseFloat(ticker.pnl24h) || 0;
+          } else {
+            change24h = parseFloat(ticker.change24h || ticker.spx || '0');
+          }
+          
+          high24h = parseFloat(ticker.high || ticker.hp || ticker.high24h || '0');
+          if (!high24h || high24h === 0) {
+            high24h = change24h !== 0 ? priceNum * (1 + Math.abs(change24h) / 100) : priceNum * 1.02;
+          }
+          
+          low24h = parseFloat(ticker.low || ticker.lp || ticker.low24h || '0');
+          if (!low24h || low24h === 0) {
+            low24h = change24h !== 0 ? priceNum * (1 - Math.abs(change24h) / 100) : priceNum * 0.98;
+          }
         }
+
+        const isTrending: 'up' | 'down' | 'neutral' = change24h > 0.1 ? 'up' : change24h < -0.1 ? 'down' : 'neutral';
 
         prices[symbol] = {
           symbol,
@@ -110,6 +161,7 @@ export class HyperliquidService {
           volume24h: volume24h,
           high24h: high24h,
           low24h: low24h,
+          isTrending,
           lastUpdate: now,
         };
       }
@@ -121,13 +173,26 @@ export class HyperliquidService {
     }
   }
 
+  private getAssetName(symbol: string): string {
+    const normalized = symbol.trim().toUpperCase();
+    return ['ETH', 'BTC', 'SOL', 'ARB', 'OP', 'LINK', 'UNI', 'AAVE', 'MKR', 'SNX'].find(
+      s => normalized === s || normalized === `${s}-USD`
+    ) || (normalized.endsWith('-USD') ? normalized : `${normalized}-USD`);
+  }
+
   async getPrice(symbol: string): Promise<AssetPrice> {
     try {
+      const assetName = this.getAssetName(symbol);
       const prices = await this.getPricesWithStats();
-      const price = prices[symbol];
+      let price = prices[assetName];
       
       if (!price) {
-        throw new Error(`Precio para ${symbol} no encontrado`);
+        const fallbackSymbol = symbol.endsWith('-USD') ? symbol : `${symbol}-USD`;
+        price = prices[fallbackSymbol];
+      }
+      
+      if (!price) {
+        throw new Error(`Precio para ${symbol} no encontrado. Símbolos disponibles: ETH, BTC, SOL, ARB, OP, LINK, UNI`);
       }
       
       return price;
@@ -139,11 +204,17 @@ export class HyperliquidService {
 
   async getPriceWithStats(symbol: string): Promise<AssetPrice> {
     try {
+      const assetName = this.getAssetName(symbol);
       const prices = await this.getPricesWithStats();
-      const price = prices[symbol];
+      let price = prices[assetName];
       
       if (!price) {
-        throw new Error(`Precio para ${symbol} no encontrado`);
+        const fallbackSymbol = symbol.endsWith('-USD') ? symbol : `${symbol}-USD`;
+        price = prices[fallbackSymbol];
+      }
+      
+      if (!price) {
+        throw new Error(`Precio para ${symbol} no encontrado. Símbolos disponibles: ETH, BTC, SOL, ARB, OP, LINK, UNI`);
       }
       
       return price;

@@ -1,0 +1,48 @@
+{
+  "version": "0.32.12",
+  "ide": "opencode",
+  "ides": [
+    "opencode"
+  ],
+  "installedAt": "2026-03-21T23:56:42.806Z",
+  "updatedAt": "2026-03-21T23:56:42.806Z",
+  "managedPaths": {
+    "framework": [
+      "AGENTS.md",
+      ".opencode/agents/",
+      ".opencode/skills/",
+      ".opencode/prompts/",
+      ".opencode/workflows/"
+    ],
+    "customizable": [
+      ".opencastle/",
+      "opencode.json"
+    ]
+  },
+  "stack": {
+    "ides": [
+      "opencode"
+    ],
+    "techTools": [
+      "chrome-devtools"
+    ],
+    "teamTools": []
+  },
+  "repoInfo": {
+    "packageManager": "npm",
+    "language": "typescript",
+    "frameworks": [
+      "vite"
+    ],
+    "styling": [
+      "tailwind"
+    ],
+    "configFiles": [
+      "package-lock.json",
+      "package.json",
+      "tailwind.config.js",
+      "tsconfig.json",
+      "vite.config.ts"
+    ]
+  }
+}

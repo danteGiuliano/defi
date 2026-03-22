@@ -1,0 +1,128 @@
+{
+  "original_prompt": "mejora la interfaz visual",
+  "total_tasks": 13,
+  "total_phases": 4,
+  "domains": [
+    "frontend",
+    "design-system",
+    "animation",
+    "accessibility",
+    "config"
+  ],
+  "estimated_duration_minutes": 90,
+  "complexity": "high",
+  "recommended_strategy": "chain",
+  "chain_rationale": "13 workstreams across 4 phases with clear sequential dependencies. Chain enables failure isolation between foundation work (tokens, styles) and implementation work (components, animations), allowing verification to catch regressions early before proceeding to animation integration.",
+  "convoy_groups": [
+    {
+      "name": "design-system-foundation",
+      "description": "Set up design tokens, global styles, and core UI components as the foundation for all subsequent work.",
+      "phases": [
+        1
+      ],
+      "depends_on": []
+    },
+    {
+      "name": "component-migration",
+      "description": "Migrate all custom components to use semantic tokens, add skeletons and empty states, standardize card styling.",
+      "phases": [
+        2
+      ],
+      "depends_on": [
+        "design-system-foundation"
+      ]
+    },
+    {
+      "name": "animation-integration-and-verification",
+      "description": "Integrate Framer Motion animations across components and run full verification suite.",
+      "phases": [
+        3,
+        4
+      ],
+      "depends_on": [
+        "design-system-foundation",
+        "component-migration"
+      ]
+    }
+  ],
+  "task_complexity": [
+    {
+      "workstream": "Design tokens",
+      "phase": 1,
+      "complexity": 3,
+      "rationale": "Extending tailwind.config.js with fontSize scale, spacing scale, borderRadius tokens, and semantic color mappings"
+    },
+    {
+      "workstream": "Global styles",
+      "phase": 1,
+      "complexity": 2,
+      "rationale": "Adding focus-visible ring styles, transition defaults, and .motion-safe utility class to index.css"
+    },
+    {
+      "workstream": "Button focus",
+      "phase": 1,
+      "complexity": 2,
+      "rationale": "Adding focus-visible ring styles to button component variants in shadcn button.tsx"
+    },
+    {
+      "workstream": "Empty component",
+      "phase": 1,
+      "complexity": 2,
+      "rationale": "Creating or verifying Empty component with icon, title, description props interface"
+    },
+    {
+      "workstream": "Strategy components",
+      "phase": 2,
+      "complexity": 5,
+      "rationale": "Replacing hardcoded colors with semantic tokens, adding card hover animations, integrating Empty component for empty list state"
+    },
+    {
+      "workstream": "Dashboard components",
+      "phase": 2,
+      "complexity": 5,
+      "rationale": "Adding Skeleton loaders, replacing hardcoded colors, adding entrance animations to AssetsDashboard, PoolAnalysis, PriceTicker"
+    },
+    {
+      "workstream": "Wallet components",
+      "phase": 2,
+      "complexity": 3,
+      "rationale": "Standardizing card padding, adding aria-labels to icon buttons, adding hover animations to WalletConnect and WalletAssets"
+    },
+    {
+      "workstream": "Config drawer",
+      "phase": 2,
+      "complexity": 3,
+      "rationale": "Standardizing styling, adding focus states, adding transitions to ConfigDrawer component"
+    },
+    {
+      "workstream": "Framer Motion setup",
+      "phase": 3,
+      "complexity": 3,
+      "rationale": "Installing framer-motion, creating motion wrapper component, adding tab content animations to App.tsx"
+    },
+    {
+      "workstream": "Card animations",
+      "phase": 3,
+      "complexity": 5,
+      "rationale": "Adding whileHover/whileTap to all card components and entrance animations to lists across multiple files"
+    },
+    {
+      "workstream": "TypeScript check",
+      "phase": 4,
+      "complexity": 1,
+      "rationale": "Running tsc --noEmit to verify zero TypeScript errors after all changes"
+    },
+    {
+      "workstream": "Lint check",
+      "phase": 4,
+      "complexity": 1,
+      "rationale": "Running npm run lint to verify zero warnings after all changes"
+    },
+    {
+      "workstream": "Build check",
+      "phase": 4,
+      "complexity": 1,
+      "rationale": "Running npm run build to verify successful production build with all changes"
+    }
+  ]
+}

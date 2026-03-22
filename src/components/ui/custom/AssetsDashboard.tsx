@@ -34,7 +34,8 @@ function AssetCard({
   change24h, 
   volume24h,
   high24h,
-  low24h 
+  low24h,
+  isTrending
 }: { 
   symbol: string; 
   price: number; 
@@ -42,8 +43,16 @@ function AssetCard({
   volume24h: number;
   high24h: number;
   low24h: number;
+  isTrending?: 'up' | 'down' | 'neutral';
 }) {
   const isPositive = change24h >= 0;
+  
+  const formatVolume = (vol: number) => {
+    if (vol >= 1e9) return `$${(vol / 1e9).toFixed(2)}B`;
+    if (vol >= 1e6) return `$${(vol / 1e6).toFixed(2)}M`;
+    if (vol >= 1e3) return `$${(vol / 1e3).toFixed(2)}K`;
+    return `$${vol.toFixed(2)}`;
+  };
   
   return (
     <Card className="hover:shadow-lg transition-shadow">
@@ -61,7 +70,19 @@ function AssetCard({
               <CardDescription>USD</CardDescription>
             </div>
           </div>
-          <PriceChange value={change24h} />
+          <div className="flex items-center gap-2">
+            {isTrending === 'up' && (
+              <div className="flex items-center gap-1 text-green-500">
+                <TrendingUp className="w-4 h-4" />
+              </div>
+            )}
+            {isTrending === 'down' && (
+              <div className="flex items-center gap-1 text-red-500">
+                <TrendingUp className="w-4 h-4 rotate-180" />
+              </div>
+            )}
+            <PriceChange value={change24h} />
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -80,7 +101,9 @@ function AssetCard({
           </div>
           <div className="col-span-2">
             <p className="text-muted-foreground">Volumen 24h</p>
-            <p className="font-medium">${(volume24h / 1e6).toFixed(2)}M</p>
+            <p className={cn('font-medium', volume24h > 0 ? 'text-blue-600' : 'text-muted-foreground')}>
+              {volume24h > 0 ? formatVolume(volume24h) : '--'}
+            </p>
           </div>
         </div>
       </CardContent>
@@ -281,6 +304,7 @@ export function AssetsDashboard() {
                   volume24h={assetPrice.volume24h}
                   high24h={assetPrice.high24h}
                   low24h={assetPrice.low24h}
+                  isTrending={assetPrice.isTrending}
                 />
               );
             })}

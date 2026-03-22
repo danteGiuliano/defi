@@ -15,7 +15,7 @@ import {
   DrawerFooter,
   DrawerClose,
 } from '@/components/ui/drawer';
-import { useApiKeys, validatePrivateKey, validateRpcUrl } from '@/contexts/ApiContext';
+import { useApiKeys, validateHyperliquidKey, validateRpcUrl } from '@/contexts/ApiContext';
 import { toast } from 'sonner';
 import { 
   Settings, 
@@ -38,7 +38,7 @@ interface ConfigDrawerProps {
 export function ConfigDrawer({ open, onOpenChange }: ConfigDrawerProps) {
   const { apiKeys, saveApiKeys, clearApiKeys, hasUniswapKeys, hasHyperliquidKeys } = useApiKeys();
 
-  const [uniswapPrivateKey, setUniswapPrivateKey] = useState('');
+  const [uniswapApiKey, setUniswapApiKey] = useState('');
   const [uniswapRpcUrl, setUniswapRpcUrl] = useState('https://eth-mainnet.g.alchemy.com/v2/demo');
   const [hyperliquidPrivateKey, setHyperliquidPrivateKey] = useState('');
   const [hyperliquidTestnet, setHyperliquidTestnet] = useState(true);
@@ -48,14 +48,14 @@ export function ConfigDrawer({ open, onOpenChange }: ConfigDrawerProps) {
   const [isSaving, setIsSaving] = useState(false);
 
   const [errors, setErrors] = useState<{
-    uniswapPrivateKey?: string;
+    uniswapApiKey?: string;
     uniswapRpcUrl?: string;
     hyperliquidPrivateKey?: string;
   }>({});
 
   useEffect(() => {
     if (apiKeys) {
-      setUniswapPrivateKey(apiKeys.uniswap.privateKey);
+      setUniswapApiKey(apiKeys.uniswap.apiKey || '');
       setUniswapRpcUrl(apiKeys.uniswap.rpcUrl);
       setHyperliquidPrivateKey(apiKeys.hyperliquid.privateKey);
       setHyperliquidTestnet(apiKeys.hyperliquid.testnet);
@@ -65,15 +65,15 @@ export function ConfigDrawer({ open, onOpenChange }: ConfigDrawerProps) {
   const validateForm = (): boolean => {
     const newErrors: typeof errors = {};
 
-    if (uniswapPrivateKey && !validatePrivateKey(uniswapPrivateKey)) {
-      newErrors.uniswapPrivateKey = 'Private key inválida (debe tener 64 caracteres hexadecimales)';
+    if (!uniswapApiKey || uniswapApiKey.length < 10) {
+      newErrors.uniswapApiKey = 'API Key de Uniswap inválida (mínimo 10 caracteres)';
     }
 
     if (uniswapRpcUrl && !validateRpcUrl(uniswapRpcUrl)) {
       newErrors.uniswapRpcUrl = 'URL de RPC inválida';
     }
 
-    if (hyperliquidPrivateKey && !validatePrivateKey(hyperliquidPrivateKey)) {
+    if (hyperliquidPrivateKey && !validateHyperliquidKey(hyperliquidPrivateKey)) {
       newErrors.hyperliquidPrivateKey = 'Private key inválida (debe tener 64 caracteres hexadecimales)';
     }
 
@@ -91,7 +91,7 @@ export function ConfigDrawer({ open, onOpenChange }: ConfigDrawerProps) {
     try {
       await saveApiKeys({
         uniswap: {
-          privateKey: uniswapPrivateKey,
+          apiKey: uniswapApiKey,
           rpcUrl: uniswapRpcUrl,
         },
         hyperliquid: {
@@ -101,7 +101,8 @@ export function ConfigDrawer({ open, onOpenChange }: ConfigDrawerProps) {
       });
       onOpenChange(false);
     } catch (error) {
-      toast.error('Error al guardar las API keys');
+      const message = error instanceof Error ? error.message : 'Error al guardar las API keys';
+      toast.error(message);
     } finally {
       setIsSaving(false);
     }
@@ -109,7 +110,7 @@ export function ConfigDrawer({ open, onOpenChange }: ConfigDrawerProps) {
 
   const handleClear = () => {
     clearApiKeys();
-    setUniswapPrivateKey('');
+    setUniswapApiKey('');
     setUniswapRpcUrl('https://eth-mainnet.g.alchemy.com/v2/demo');
     setHyperliquidPrivateKey('');
     setHyperliquidTestnet(true);
@@ -154,15 +155,15 @@ export function ConfigDrawer({ open, onOpenChange }: ConfigDrawerProps) {
 
             <TabsContent value="uniswap" className="space-y-4 mt-4">
               <div className="space-y-2">
-                <Label htmlFor="uniswapPrivateKey">Private Key</Label>
+                <Label htmlFor="uniswapApiKey">Uniswap API Key</Label>
                 <div className="relative">
                   <Input
-                    id="uniswapPrivateKey"
+                    id="uniswapApiKey"
                     type={showUniswapKey ? 'text' : 'password'}
-                    placeholder="0x..."
-                    value={uniswapPrivateKey}
-                    onChange={(e) => setUniswapPrivateKey(e.target.value)}
-                    className={errors.uniswapPrivateKey ? 'border-destructive pr-10' : 'pr-10'}
+                    placeholder="l9zxO2dnZiUkUPePbgCnpijrBQI1Hmjt3RReELlA9yc"
+                    value={uniswapApiKey}
+                    onChange={(e) => setUniswapApiKey(e.target.value)}
+                    className={errors.uniswapApiKey ? 'border-destructive pr-10' : 'pr-10'}
                   />
                   <button
                     type="button"
@@ -172,11 +173,11 @@ export function ConfigDrawer({ open, onOpenChange }: ConfigDrawerProps) {
                     {showUniswapKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-                {errors.uniswapPrivateKey && (
-                  <p className="text-sm text-destructive">{errors.uniswapPrivateKey}</p>
+                {errors.uniswapApiKey && (
+                  <p className="text-sm text-destructive">{errors.uniswapApiKey}</p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  Tu private key nunca se envía al servidor, solo se almacena localmente
+                  API Key de Uniswap Protocol (obtenida en Uniswap Gateway)
                 </p>
               </div>
 
@@ -248,9 +249,9 @@ export function ConfigDrawer({ open, onOpenChange }: ConfigDrawerProps) {
               <p className="text-xs text-muted-foreground">
                 Última actualización: {new Date(apiKeys.lastUpdated).toLocaleString()}
               </p>
-              {apiKeys.uniswap.address && (
+              {apiKeys.uniswap.apiKey && (
                 <p className="text-xs text-muted-foreground">
-                  Uniswap: {apiKeys.uniswap.address.slice(0, 6)}...{apiKeys.uniswap.address.slice(-4)}
+                  Uniswap API: Configurada
                 </p>
               )}
               {apiKeys.hyperliquid.address && (

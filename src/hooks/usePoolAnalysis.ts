@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { marketApi } from '@/services/api';
-import type { AssetPrice } from '@/types';
+import { AVAILABLE_PAIRS, type AssetPrice } from '@/types';
+
+const SYMBOLS_TO_FETCH = AVAILABLE_PAIRS.filter(p => p.isActive).map(p => p.baseAsset);
 
 export function usePoolAnalysis(testnet: boolean = false) {
   const [prices, setPrices] = useState<Record<string, AssetPrice>>({});
@@ -12,11 +14,11 @@ export function usePoolAnalysis(testnet: boolean = false) {
   const fetchCandles = useCallback(async (symbol: string) => {
     try {
       const data = await marketApi.getCandles(symbol, testnet, '4h', 30);
-      if (isMounted.current) {
+      if (isMounted.current && data && data.length > 0) {
         setCandles(prev => ({ ...prev, [symbol]: data }));
       }
     } catch (err) {
-      console.error('Error fetching candles:', err);
+      console.error(`Error fetching candles for ${symbol}:`, err);
     }
   }, [testnet]);
 
@@ -29,9 +31,13 @@ export function usePoolAnalysis(testnet: boolean = false) {
         setPrices(data);
       }
       
-      Object.keys(data).forEach(symbol => {
-        fetchCandles(symbol);
-      });
+      const symbolsToFetch = Object.keys(data).filter(symbol => 
+        SYMBOLS_TO_FETCH.some(s => symbol.includes(s))
+      );
+      
+      for (const symbol of symbolsToFetch.slice(0, 5)) {
+        await fetchCandles(symbol);
+      }
       
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar precios');

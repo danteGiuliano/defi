@@ -29,6 +29,14 @@ export function PriceTicker({ testnet = false }: PriceTickerProps) {
     }
   };
 
+  const formatVolume = (vol: number) => {
+    if (!vol || vol === 0) return '--';
+    if (vol >= 1e9) return `$${(vol / 1e9).toFixed(1)}B`;
+    if (vol >= 1e6) return `$${(vol / 1e6).toFixed(1)}M`;
+    if (vol >= 1e3) return `$${(vol / 1e3).toFixed(1)}K`;
+    return `$${vol.toFixed(0)}`;
+  };
+
   const displayedCoins = ['ETH', 'BTC', 'SOL', 'ARB', 'OP', 'LINK', 'UNI'];
 
   if (loading && Object.keys(prices).length === 0) {
@@ -77,7 +85,7 @@ export function PriceTicker({ testnet = false }: PriceTickerProps) {
               )}
             </div>
             <div className="text-xs text-muted-foreground mt-1">
-              Vol: ${(assetPrice.volume24h / 1e6).toFixed(2)}M
+              Vol: {formatVolume(assetPrice.volume24h)}
             </div>
           </div>
         );

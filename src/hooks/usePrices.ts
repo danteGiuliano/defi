@@ -38,7 +38,7 @@ export function usePrices(testnet: boolean = false) {
 
   useEffect(() => {
     fetchPrices();
-    const interval = setInterval(fetchPrices, 10000);
+    const interval = setInterval(fetchPrices, 40000);
     return () => clearInterval(interval);
   }, [fetchPrices]);
 
@@ -66,7 +66,7 @@ export function usePrice(symbol: string, testnet: boolean = false) {
 
   useEffect(() => {
     fetchPrice();
-    const interval = setInterval(fetchPrice, 5000);
+    const interval = setInterval(fetchPrice, 40000);
     return () => clearInterval(interval);
   }, [fetchPrice]);
 

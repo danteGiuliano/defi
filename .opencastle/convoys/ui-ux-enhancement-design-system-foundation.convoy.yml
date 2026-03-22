@@ -1,0 +1,170 @@
+# .opencastle/convoys/design-system-foundation.convoy.yml
+name: Design System Foundation
+version: 1
+concurrency: 4
+on_failure: continue
+branch: feat/design-system-foundation
+defaults:
+  timeout: 30m
+  max_retries: 1
+  review: fast
+  inject_lessons: true
+  track_discovered_issues: true
+  avoid_weak_agents: true
+  circuit_breaker:
+    threshold: 2
+    cooldown_ms: 300000
+  detect_drift: true
+  built_in_gates:
+    secret_scan: true
+    blast_radius: true
+    browser_test: auto
+    regression_test: auto
+  max_concurrent_reviews: 3
+guard:
+  enabled: true
+tasks:
+  - id: design-tokens
+    agent: ui-ux-expert
+    description: Extend Tailwind config with design tokens
+    timeout: 30m
+    files:
+      - tailwind.config.js
+    prompt: >-
+      Extend the Tailwind config at `tailwind.config.js` with design system tokens:
+
+
+      1. **fontSize scale**: Add a named typography scale using Tailwind's fontSize config. Use "display" for large
+      headings (text-4xl), "heading" for section headers (text-2xl), "body" for paragraphs (text-base), "small" for
+      captions (text-sm), "xs" for labels (text-xs).
+
+
+      2. **spacing scale**: Add semantic spacing tokens that map to the existing Tailwind spacing scale: "space-xs" (1),
+      "space-sm" (2), "space-md" (4), "space-lg" (6), "space-xl" (8), "space-2xl" (12), "space-3xl" (16).
+
+
+      3. **borderRadius tokens**: The file already has xl, lg, md, sm, xs. Ensure they are properly documented with
+      comments referencing "--radius" as the base.
+
+
+      4. **Semantic color mappings**: Add semantic aliases under the existing colors that reference the
+      primary/secondary/accent palette: "success" (green-500), "warning" (amber-500), "info" (blue-500), "danger"
+      (red-500). These should use hsl() format matching the existing color definitions.
+
+
+      After changes, run `npm run typecheck` to verify TypeScript compiles without errors.
+  - id: global-styles
+    agent: developer
+    description: Add global styles and focus utilities
+    timeout: 30m
+    files:
+      - src/index.css
+    prompt: >-
+      Extend the global styles in `src/index.css`:
+
+
+      1. **Focus-visible ring styles**: Add a base focus-visible rule in @layer base that applies `ring-2 ring-primary
+      ring-offset-2` to all focusable elements. Use `focus-visible:ring-2 focus-visible:ring-primary
+      focus-visible:ring-offset-2`.
+
+
+      2. **Default transition utilities**: Add a `.motion-safe` utility class that applies `transition-all duration-200
+      ease-out` for smooth transitions.
+
+
+      3. **Motion-safe utility class**: Create a Tailwind plugin-style utility using @layer utilities:
+
+      ```css
+
+      @layer utilities {
+        .motion-safe {
+          transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+          transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+          transition-duration: 150ms;
+        }
+      }
+
+      ```
+
+
+      Do NOT modify the existing CSS variables or color definitions. Only add the new focus and transition utilities.
+  - id: button-focus
+    agent: developer
+    description: Update button focus states
+    timeout: 20m
+    files:
+      - src/components/ui/button.tsx
+    prompt: >-
+      Update the focus-visible ring styles in `src/components/ui/button.tsx`:
+
+
+      The PRD requires all interactive elements to have visible focus states using `ring-2 ring-primary ring-offset-2`.
+      Currently the button has custom focus styles using `focus-visible:border-ring focus-visible:ring-ring/50
+      focus-visible:ring-[3px]`.
+
+
+      1. Replace the existing focus-visible classes with: `focus-visible:ring-2 focus-visible:ring-primary
+      focus-visible:ring-offset-2`
+
+
+      2. Keep the `outline-none` class for accessibility.
+
+
+      3. Maintain the existing `aria-invalid` ring styles for destructive variant.
+
+
+      4. Ensure all button variants (default, destructive, outline, secondary, ghost, link) share the same focus-visible
+      behavior.
+
+
+      The base cva() string should be: `"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md
+      text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none
+      [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:ring-2
+      focus-visible:ring-primary focus-visible:ring-offset-2 aria-invalid:ring-destructive/20
+      dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive"`
+  - id: empty-component
+    agent: developer
+    description: Create Empty component for empty states
+    timeout: 20m
+    files:
+      - src/components/ui/empty.tsx
+    prompt: |-
+      Create a reusable Empty component at `src/components/ui/empty.tsx`:
+
+      The component should provide consistent empty state UI across the application.
+
+      **Props interface:**
+      ```typescript
+      interface EmptyProps {
+        icon?: React.ReactNode;
+        title: string;
+        description?: string;
+        action?: React.ReactNode;
+        className?: string;
+      }
+      ```
+
+      **Requirements:**
+      1. Use `cn()` from `@/lib/utils` for className merging
+      2. Render icon (optional) centered with muted color
+      3. Render title as a heading (use text-lg font-semibold)
+      4. Render description (optional) in muted-foreground color (text-sm)
+      5. Render action slot (optional) below description
+      6. Wrap content in a centered flex column with consistent spacing (gap-3)
+      7. Apply padding (p-6) and subtle border styling
+
+      **Example usage:**
+      ```tsx
+      <Empty 
+        icon={<FileQuestion className="size-10 text-muted-foreground" />}
+        title="No strategies found"
+        description="Create your first strategy to get started"
+        action={<Button>Create Strategy</Button>}
+      />
+      ```
+
+      Use Lucide React icons as defaults (import FileQuestion, Inbox, or similar). Export as named export `Empty`.
+gates:
+  - npm run typecheck
+  - npm run lint
+gate_retries: 1

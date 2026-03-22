@@ -11,7 +11,7 @@ router.get('/prices', async (req: Request, res: Response) => {
   try {
     const { testnet } = req.query;
     const hyperliquidService = new HyperliquidService(testnet === 'true');
-    const prices = await hyperliquidService.getAllPrices();
+    const prices = await hyperliquidService.getPricesWithStats();
     
     res.json({
       success: true,
@@ -122,47 +122,6 @@ router.get('/candles/:symbol', async (req: Request, res: Response) => {
     res.json({
       success: true,
       data: candles,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Error desconocido',
-    });
-  }
-});
-
-// Refresh prices
-router.post('/prices/refresh', async (req: Request, res: Response) => {
-  try {
-    const { testnet } = req.body;
-    const hyperliquidService = new HyperliquidService(testnet === 'true');
-    const prices = await hyperliquidService.refreshPrices();
-    
-    res.json({
-      success: true,
-      data: prices,
-      message: 'Precios actualizados exitosamente',
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Error desconocido',
-    });
-  }
-});
-
-// Get price for specific symbol
-router.get('/prices/:symbol', async (req: Request, res: Response) => {
-  try {
-    const { symbol } = req.params;
-    const { testnet } = req.query;
-    
-    const hyperliquidService = new HyperliquidService(testnet === 'true');
-    const price = await hyperliquidService.getPrice(symbol);
-    
-    res.json({
-      success: true,
-      data: price,
     });
   } catch (error) {
     res.status(500).json({

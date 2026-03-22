@@ -99,7 +99,7 @@ router.post('/test/uniswap', async (req: Request, res: Response) => {
     const UniswapService = (await import('../services/uniswapService')).UniswapService;
     const uniswapService = new UniswapService(network || 'sepolia', privateKey);
     
-    const networkConfig = (await import('../../config/networks')).NETWORKS[network || 'sepolia'];
+    const networkConfig = (await import('../config/networks')).NETWORKS[network || 'sepolia'];
     const wethInfo = await uniswapService.getTokenInfo(networkConfig.wethAddress);
     
     res.json({

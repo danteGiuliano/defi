@@ -39,3 +39,10 @@
 - **Severity:** medium
 
 ---
+
+### ISSUE: Large bundle size - framer-motion contribution
+- **File:** package.json, src/components/ui/custom/*.tsx
+- **Description:** Total JS bundle is 422.34 kB gzipped (1.38 MB minified). framer-motion v12 contributes significantly to this size. Consider using dynamic imports or specific motion exports to reduce bundle impact.
+- **Severity:** medium
+
+---

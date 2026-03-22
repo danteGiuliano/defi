@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
+import { fadeIn } from '@/components/ui/MotionWrapper';
 import {
   Dialog,
   DialogContent,
@@ -210,13 +212,179 @@ function Dashboard() {
           </div>
 
           <TabsContent value="strategies" className="space-y-4">
-            <StrategyList
-              strategies={strategies}
-              onStart={startStrategy}
-              onStop={stopStrategy}
-              onDelete={deleteStrategy}
-              loading={loading}
-            />
+            <AnimatePresence mode="wait">
+              <motion.div
+                key="strategies"
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                variants={fadeIn}
+              >
+                <StrategyList
+                  strategies={strategies}
+                  onStart={startStrategy}
+                  onStop={stopStrategy}
+                  onDelete={deleteStrategy}
+                  loading={loading}
+                />
+              </motion.div>
+            </AnimatePresence>
+          </TabsContent>
+
+          <TabsContent value="assets">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key="assets"
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                variants={fadeIn}
+              >
+                <AssetsDashboard />
+              </motion.div>
+            </AnimatePresence>
+          </TabsContent>
+
+          <TabsContent value="analysis">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key="analysis"
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                variants={fadeIn}
+              >
+                <PoolAnalysis />
+              </motion.div>
+            </AnimatePresence>
+          </TabsContent>
+
+          <TabsContent value="docs">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key="docs"
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                variants={fadeIn}
+              >
+                <div className="grid gap-6 md:grid-cols-2">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <BookOpen className="w-5 h-5" />
+                        Cómo Funciona
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <h4 className="font-medium">1. Múltiples Pares</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Opera con ETH, BTC, SOL, ARB, OP, LINK, UNI y más. Cada par tiene su propia 
+                          configuración de pool y posiciones.
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <h4 className="font-medium">2. Pools + Posiciones</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Crea pools de liquidez en Uniswap y posiciones de hedging en Hyperliquid 
+                          para el mismo par, maximizando ganancias y protegiendo contra impermanent loss.
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <h4 className="font-medium">3. Reapertura Automática</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Si el stop loss se ejecuta, el bot puede reabrir la posición automáticamente 
+                          cuando el precio vuelva a ser favorable.
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Settings className="w-5 h-5" />
+                        Configuración Avanzada
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <h4 className="font-medium">Stop Loss y Take Profit</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Configura por porcentaje (ej: 5%) o por valor fijo (ej: $2100). 
+                          Flexibilidad total para tu estrategia de riesgo.
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <h4 className="font-medium">Apalancamiento</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Desde 1x hasta 50x dependiendo del par. Mayor apalancamiento = 
+                          mayor exposición pero también mayor riesgo.
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <h4 className="font-medium">Monto Fijo</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Especifica el monto en USD (ej: $30) y el bot calcula automáticamente 
+                          el tamaño de posición según el apalancamiento.
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Shield className="w-5 h-5" />
+                        Gestión de Riesgos
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <h4 className="font-medium">Cobertura Inteligente</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Las posiciones de hedge compensan las pérdidas del pool cuando 
+                          el precio se mueve fuera del rango.
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <h4 className="font-medium">Límites de Reapertura</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Configura el máximo número de reaperturas para evitar 
+                          sobre-exposición en mercados volátiles.
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <LineChart className="w-5 h-5" />
+                        Monitoreo en Tiempo Real
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <h4 className="font-medium">Precios Actualizados</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Precios de todos los pares actualizados cada 5 segundos 
+                          desde Hyperliquid.
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <h4 className="font-medium">Estadísticas Completas</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Visualiza P&L, win rate, APR de pools, ganancias totales 
+                          y más métricas importantes.
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </motion.div>
+            </AnimatePresence>
           </TabsContent>
 
           <TabsContent value="assets">

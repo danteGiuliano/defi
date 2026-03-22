@@ -12,9 +12,30 @@
 
 ---
 
-### ISSUE: Unused error variable in catch block
-- **File:** src/components/ui/custom/AssetsDashboard.tsx
-- **Description:** The 'error' variable in the catch block of handleRefresh is defined but never used
+### ISSUE: Unused error variable in catch blocks
+- **File:** src/components/ui/custom/PoolAnalysis.tsx, src/components/ui/custom/PriceTicker.tsx
+- **Description:** The 'error' variable in catch blocks is defined but never used (pre-existing, not related to animation changes)
 - **Severity:** low
+
+---
+
+### ISSUE: Fast refresh violations in shadcn/ui components
+- **File:** src/components/ui/badge.tsx, src/components/ui/button-group.tsx, src/components/ui/button.tsx, src/components/ui/form.tsx, src/components/ui/navigation-menu.tsx, src/components/ui/toggle.tsx, src/components/ui/sidebar.tsx, src/contexts/ApiContext.tsx, src/contexts/Web3Context.tsx
+- **Description:** Components export both components and constants/functions in the same file, breaking React Fast Refresh
+- **Severity:** medium
+
+---
+
+### ISSUE: React hooks violations
+- **File:** src/components/ui/custom/PoolAnalysis.tsx, src/components/ui/sonner.tsx, src/contexts/Web3Context.tsx
+- **Description:** setState called synchronously within effect body (causes cascading renders); variable accessed before declaration (disconnect); missing dependencies in useCallback/useEffect
+- **Severity:** medium
+
+---
+
+### ISSUE: Math.random called during render
+- **File:** src/components/ui/sidebar.tsx:611
+- **Description:** Math.random is an impure function and should not be called during render - causes unstable results
+- **Severity:** medium
 
 ---

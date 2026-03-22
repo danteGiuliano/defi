@@ -89,7 +89,7 @@ export function PoolAnalysis() {
     try {
       await refresh();
       toast.success('Datos actualizados');
-    } catch (error) {
+    } catch {
       toast.error('Error al actualizar');
     }
   };

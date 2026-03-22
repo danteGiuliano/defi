@@ -268,7 +268,7 @@ export function AssetsDashboard() {
     try {
       await refreshPrices();
       toast.success('Precios actualizados');
-    } catch (error) {
+    } catch {
       toast.error('Error al actualizar');
     }
   };

@@ -24,7 +24,7 @@ export function PriceTicker({ testnet = false }: PriceTickerProps) {
     try {
       await refreshPrices();
       toast.success('Precios actualizados');
-    } catch (error) {
+    } catch {
       toast.error('Error al actualizar precios');
     }
   };
